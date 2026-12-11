@@ -1,0 +1,423 @@
+# Quantum Signature Engine Review
+
+AEREDIUM has built a signing engine in which three parties produce one quantum-resistant signature, and no party ever holds the key. The signature is a standard ML-DSA-65 signature under FIPS 204, and any standard verifier accepts it. This repository publishes the paper that describes the engine. We ask the research community to review it and to tell us, in public, where it is wrong.
+
+AEREDIUM operates a Layer 1 blockchain that uses neither proof of stake nor proof of work. It uses proof of attestation: transactions are validated by attested software under a trusted environment, and the state of the ledger is verified by people.
+
+## The paper
+
+[A Threshold ML-DSA Signing Engine and a Native Post-Quantum Account for a Layer 1 Blockchain (PDF)](AEREDIUM-Threshold-ML-DSA-Paper.pdf)
+
+The full text also follows on this page.
+
+## How to review
+
+1. Read the paper. Section 10 lists what we believe to be new. Section 11 lists the limits of the work as it stands. Appendix A is a proposed security argument for the key generation ceremony, and its last section lists what a reviewer should check first.
+2. Post your comment, correction or report as an issue in this repository. Give the section, the claim, and your argument.
+3. Every issue is answered here, in public.
+
+## The reward
+
+AEREDIUM will pay 10,000 AERX for each vulnerability found in the paper.
+
+- A vulnerability is a weakness in the design that the paper describes, shown by a concrete argument, that would let an adversary do one of four things: forge a signature; learn the key or the key piece of a party; make the engine return as valid a signature that does not verify; or take control of a declared account.
+- The limits that the paper itself states, in Sections 6.5, 8.3 and 11 and in A.6, are known and are not vulnerabilities for the purpose of the reward.
+- The reward goes to the first report of each vulnerability, posted as an issue in this repository.
+- The AEREDIUM technical team decides whether a report is a vulnerability, and gives its reasons in the issue.
+- The reward is paid in AERX, once AERX is issued, to the wallet that the reporter names. AERX is the utility with which the gas fee is settled on the AEREDIUM blockchain.
+
+Corrections that are not vulnerabilities are just as welcome. An error in a statement, in a measurement or in the argument of Appendix A is answered here and credited in the next edition of the paper.
+
+## Status of the work
+
+The engine is built and tested. It is not deployed, and no asset is held under a key it has generated. The threshold arithmetic that the engine adopts is public and is cited in the paper. The source of the engine is not published with the paper. The review concerns the design as the paper specifies it.
+
+The AEREDIUM Technical Team
+
+---
+
+## The paper in full
+
+**A Threshold ML-DSA Signing Engine and a Native Post-Quantum Account for a Layer 1 Blockchain**
+
+Design, hardening and measurement of a three-party engine that produces standard FIPS 204 signatures
+
+**The AEREDIUM Technical Team**
+
+led by Mr Albert Dadon AM, Chief Executive Officer and Chief Technology Officer
+
+11 December 2026
+
+### Abstract
+
+> Custody of digital assets rests on signatures, and the signatures in use today rest on problems that a sufficiently large quantum computer would solve. Institutions that hold assets under threshold signatures therefore need a threshold signature that is post-quantum and that verifies under a published standard. This paper reports the construction of such an engine at AEREDIUM. Three parties hold one ML-DSA-65 key jointly, no party ever holds the key, and the three together produce a signature of 3,309 bytes that any standard FIPS 204 verifier accepts. The engine builds on the Mithril threshold scheme of Celi, del Pino, Espitau, Niot and Prest. Around that scheme we contribute a key generation ceremony without a dealer, a signing state machine in which no signature can be returned unless an independent implementation of the standard has verified it, a hardening of the scheme's floating-point sampler by routines that are free of secret-dependent branches and identical to the originals bit for bit, and a method for testing that claim on compiled code and by statistical timing. The hardening is a programme in progress, and we state exactly which operations have been replaced and which are being replaced. We then describe a native account for a Layer 1 blockchain that is controlled by a classical and a post-quantum signature together, that presents a 20-byte address to existing contracts and is bound to a 32-byte identifier once declared, and we analyse its security bound and its cost. On one host the engine generates a key in a median of 19 milliseconds per party and signs in a median of 15 milliseconds per party. A post-quantum signature and public key are about fifty times larger than their classical counterparts and cannot be compressed; we show that a chain whose fee is an administered price per byte, and not the outcome of an auction, can bound the resulting cost by rule. We state what is new, what is adopted, and what remains unproven, and we publish the paper for open review.
+
+### 1. Introduction
+
+A custodian that moves assets on a blockchain does so with a digital signature. Institutional custody has largely moved from a single signing key to threshold signatures, in which several parties hold pieces of a key and sign together, so that the compromise of one party does not compromise the key. The protocols in production use, among them CGGMP for ECDSA \[5\] and FROST for Schnorr signatures \[6\], are threshold forms of signature schemes whose security rests on the hardness of the discrete logarithm problem on elliptic curves. Shor's algorithm solves that problem on a quantum computer of sufficient size. The date of such a machine is not known. The exposure of long-lived assets to it is nonetheless a present concern for a custodian, because public keys are published on a ledger permanently and a key that controls assets for a decade must resist the attacks of that decade.
+
+The United States National Institute of Standards and Technology standardised the Module-Lattice-Based Digital Signature Algorithm, ML-DSA, as FIPS 204 in August 2024 \[1\]. A standard single-signer scheme does not by itself serve custody. ML-DSA follows the Fiat-Shamir with aborts paradigm, in which a signer rejects and restarts when a candidate response would leak information about the key, and the decision to abort depends on the very value that must stay hidden until the parties agree. This made a threshold form of ML-DSA an open problem until recently. Celi, del Pino, Espitau, Niot and Prest gave a practical construction, Mithril, whose signatures are accepted by an unmodified ML-DSA verifier \[2, 3, 4\]. Its authors published a proof-of-concept implementation and state that it is not intended for production use \[9\].
+
+This paper reports what it took to carry that scheme from a proof of concept toward an engine that a custodian could depend on, and what we built around it so that an asset on a ledger can in fact be placed under such a signature. Our contributions are the following.
+
+1.  A distributed key generation ceremony for three parties with all three required, in which each party derives its own key piece and no secret value leaves a party. The ceremony ends with a trial signature that every party verifies for itself, and it defines what a party does when a lost message leaves the three parties with different outcomes (Section 4).
+
+2.  A signing state machine that is independent of the transport, in which a signature can leave the engine only after an independent implementation of FIPS 204 has verified that exact signature, and whose every refusal is one of a fixed set of coded faults (Section 5).
+
+3.  A hardening of the floating-point Gaussian sampler of the scheme. Five routines that the sampler applied to secret values are replaced by routines without secret-dependent branches that return, for every input tested, the same result as the routine replaced, bit for bit, and two further operations, the square root and the division, are being replaced by the same method. We verify the absence of conditional jumps in the compiled code on two processor families and we test for timing dependence statistically (Section 6).
+
+4.  Measurements of correctness and of speed for key generation and for signing (Section 7).
+
+5.  A native account for a Layer 1 blockchain that is controlled by a classical threshold signature and a post-quantum threshold signature together, that existing contracts address by 20 bytes, and that is bound to a 32-byte identifier derived from both public keys, with a statement of the security that the 20-byte address does and does not provide (Section 8).
+
+6.  An analysis of the cost of post-quantum authentication data on a ledger, including a measurement showing that such data is incompressible, and of how an administered fee bounds that cost (Section 9).
+
+We do not claim a new signature scheme. The threshold arithmetic is that of Mithril, and the signature is that of the standard. What we report is engineering, and the purpose of reporting it is that it be examined. Section 10 lists what we believe to be new, and Section 11 lists the limits of the work as it stands.
+
+### 2. Background
+
+#### 2.1 ML-DSA
+
+ML-DSA is a lattice-based signature scheme whose security rests on the hardness of the Module Learning With Errors and Module Short Integer Solution problems. A public key consists of a seed rho for a public matrix A and a vector t1 obtained by rounding t = A s1 + s2, where s1 and s2 are secret vectors of polynomials with small coefficients. A signature is a triple of a challenge hash, a response vector z and a hint. At the parameter set ML-DSA-65, which targets security category 3, a public key is 1,952 bytes and a signature is 3,309 bytes. FIPS 204 defines a context string of up to 255 bytes that is bound into every signature and that separates the uses of one key \[1\].
+
+#### 2.2 Threshold ML-DSA
+
+Mithril distributes the ML-DSA signing operation by a secret sharing with short pieces, so that each party can perform the rejection test of the scheme locally on its own response, without a multi-party computation of the abort decision \[2, 3\]. A signing attempt has three rounds: a commitment hash, the commitments, and the responses. Because a local rejection by any one party voids a candidate, the parties run several candidate signatures in parallel within an attempt, which we call slots, and repeat the attempt when no slot succeeds. The scheme is proven unforgeable by its authors in the setting of a trusted dealer who creates and distributes the key pieces. The signatures it produces follow a distribution that differs from that of single-signer ML-DSA and are nonetheless accepted by the standard verifier.
+
+#### 2.3 The setting of this work
+
+AEREDIUM operates a Layer 1 blockchain that uses neither proof of stake nor proof of work. It uses proof of attestation: transactions are validated by attested software under a trusted environment, and the state of the ledger is verified by people after the block. On that ledger and on others, AEREDIUM provides a custody platform in which each asset movement is authorised by a threshold signature, with CGGMP for ECDSA on secp256k1 and FROST for Ed25519. The engine reported here is a third signing engine beside those two. It is built and tested. It is not deployed, and no asset is held under a key it has generated.
+
+### 3. System model and security goals
+
+There are three parties, numbered 0, 1 and 2. All three are required for key generation and for every signature. We chose three of three for the first engine because the custody setting it serves requires the participation of every party and provides availability by other means than a smaller quorum. The consequence is stated plainly: one unavailable party stops signing, and the piece of a missing party cannot be rebuilt from the other two.
+
+Each party holds a long-term ML-DSA-65 key pair used only to sign the transcript of a ceremony and to identify the party to its peers. The parties communicate over a transport that is assumed to authenticate the sender of each message and to protect the channel. The engine itself gives ordering and hygiene only, and the transports used for the measurements in this paper are test transports.
+
+The goals are these. First, secrecy of the key against any two colluding parties: the private key never exists in one place, and nothing a party sends reveals its piece. Second, integrity of output: the engine never returns a value as a signature unless that value verifies under the standard for the given public key, message and context. Third, agreement on failure: every abnormal end is reported as one of a fixed set of codes that name the party at fault where that can be known, and no secret is ever returned beside an error. Fourth, resistance to timing side channels in the routines that handle the secret mask of each attempt. Robustness against a party that refuses to cooperate is not a goal and cannot be one at three of three: any one of the three can prevent a signature at any time.
+
+### 4. Key generation without a dealer
+
+The published implementation of the scheme provides key generation by a trusted dealer. A custody system cannot admit a dealer, since the dealer holds the whole key at the moment of dealing. We therefore implemented a ceremony that follows the distributed key generation which the authors of the scheme outline in an appendix of the full version of their paper, in which each party derives its own piece exactly as the dealer of the adopted code derives one, from a seed that only that party knows. Where the outline is silent we completed it: concrete hash functions with a distinct label each and a ceremony identifier bound into every input, a transcript signed with post-quantum long-term keys, a trial signature as the condition of acceptance, a record that can be verified again, and a rule for outcomes that differ between the parties. In the three-of-three case the private key is the sum of the three pieces, and the public key is obtained from the sum of three partial public keys.
+
+#### 4.1 Notation
+
+H(label, n, x1, ..., xk) denotes the first n bytes of SHAKE-256 over a one-byte length of the label, the label, and each part preceded by its length as four bytes. Each use has its own label. The ceremony context is
+
+> ctx = H("AER-G101-DKG-CTX-V1", 64, cid, group, lpk0, lpk1, lpk2)
+
+where cid is a 32-byte ceremony identifier, group is a label supplied by the caller, and lpk0, lpk1, lpk2 are the long-term public keys of the parties in order. Every later hash takes ctx as its first part, so that two ceremonies that differ in any of these inputs have no hash in common.
+
+#### 4.2 The rounds
+
+1.  Commit to randomness. Party i draws a private 32-byte value k_i, which is never sent, and a 32-byte value r_i, and broadcasts c_i = H(COMMIT-R, 32, ctx, i, r_i).
+
+2.  Reveal randomness. Having all three commitments, party i broadcasts r_i.
+
+3.  Derive the piece. Party i checks every commitment, forms R = r_0 \|\| r_1 \|\| r_2, sets rho = H(RHO, 32, ctx, R) as the seed of the public matrix A, and sets seed_i = H(KEYGEN, 64, ctx, i, k_i, R). It derives its piece (s1_i, s2_i) from seed_i as the dealer of the scheme derives a piece from a seed, erases seed_i and k_i, computes its partial public key t_i = A s1_i + s2_i, and broadcasts d_i = H(COMMIT-T, 32, ctx, i, t_i).
+
+4.  Reveal and sign. Party i forms the transcript of all commitments and revealed values, and broadcasts t_i together with a signature, under its long-term key, over a hash of the transcript, its own number and t_i.
+
+5.  Aggregate. Each party verifies, for every party, the transcript signature against the transcript as it received it, the opening of the commitment d_j, and the canonical encoding of t_j. A coefficient outside the field is refused and never reduced. The party then sums the three partial public keys, applies the rounding of ML-DSA, and obtains the public key (rho, t1).
+
+6.  Trial signature. The three parties sign one fixed message, derived from ctx and the new public key, with the signing protocol of Section 5 under a context string reserved for the trial. A party accepts the key only when it has itself verified the trial signature under the standard.
+
+#### 4.3 Properties
+
+The commit-and-reveal of the random strings fixes the matrix seed before any party can bias it, and binds each commitment to the number of its party, so that a party cannot copy the commitment of another. The commitment to each partial public key is made before any partial public key is revealed, so that no party can choose its own as a function of the others'. The signature over the transcript detects a party that sends different values to different peers: the honest parties then hold different transcripts, and a signature over one does not verify over the other. A party that reveals a well-formed partial public key for which it holds no valid piece passes the first five rounds, since nothing in them can show the defect, and is caught by the trial signature, since no attempt then yields a signature that verifies.
+
+The ceremony produces a record of public values only: the identifier, the label, the long-term keys, every commitment and revealed value, the three transcript signatures, the public key and the trial signature. The record can be verified again from its bytes alone, by anyone, at any later time. A second form of the verification takes the expected identifier, label and long-term keys from the verifier, which is what establishes that a given set of parties, and not merely some set of parties, generated the key.
+
+#### 4.4 Divergent outcomes
+
+The protocol has no acknowledgements, and nothing is sent twice. One lost message in the trial signature can therefore leave two parties with an accepted key and the third without the signature that proves it. At three of three the accepted key cannot sign without the third piece, so the third party must not destroy it. We define a party to have answered a trial attempt once it has released its response for that attempt. A party that has answered and then ends without the trial signature keeps its piece in an unaccepted key, which cannot sign, and reports a dedicated code. When it is later given the record of another party, it accepts only if the record is byte for byte consistent with its own view of the ceremony and the trial signature verifies for the public key that it computed itself. A trial signature is public, so the channel by which the record arrives does not matter. If no party holds a record, every unaccepted key is erased and a new ceremony is run.
+
+#### 4.5 Status of the security argument
+
+The unforgeability proof of the scheme's authors is given for a trusted dealer. For distributed key generation their paper gives an argument and no proof, and our ceremony, which follows their outline, inherits that status. Our argument is that each piece is derived exactly as the dealer derives one, from a seed that only its party knows and that is fixed, through the commitment structure, before any partial public key is revealed. Appendix A sets out a proposed reduction for the case of three parties with all three required. It is a proposal: it has been written and checked by its authors only, it rests on two stated hypotheses about the proof of the underlying scheme that we ask its authors to confirm, and it is offered for review, not as an established result. We regard that review as the most important open item of the work.
+
+### 5. The signing engine
+
+#### 5.1 Attempts and slots
+
+A signing session is a sequence of attempts. In each attempt every party broadcasts a commitment hash of 32 bytes, then its commitments, then its responses. At three of three the adopted parameters give 9 parallel slots, and the payloads of the second and third rounds are 39,744 and 28,800 bytes per party. After the third round each party walks the slots in order. For each slot that passes the three rejection tests of the scheme it builds the candidate signature and submits it to the verification gate described below. The first candidate that the gate accepts is the signature. If none is accepted the attempt is rejected, which is the normal behaviour of a scheme with aborts, and the next attempt starts with fresh randomness. We measured that about 54 percent of attempts yield a signature. The session ends without a signature after 64 attempts.
+
+#### 5.2 The verification gate
+
+The combination step of the adopted code returns the first slot that passes its own tests without checking the verification equation. A slot in which one party rejected locally must be skipped and not returned. We therefore replaced that step by one that offers each candidate to a callback, and the callback is a gate that requires the signature to have exactly the standard length, the public key to parse as an ML-DSA-65 key, and the signature to verify for the message and context under an implementation of FIPS 204 that has no code in common with the signing implementation. The property we enforce is structural: a signature leaves the signing state machine only inside a value that is constructed in exactly one place, within the callback, after the gate has accepted that very candidate. A test reads the sources and fails if this ceases to hold. The engine therefore has no path by which it could return an invalid signature as valid, whatever the behaviour of the adopted arithmetic.
+
+#### 5.3 Session rules
+
+- The state of an attempt is single-use and remains in memory. The randomness of an attempt is never serialised, written or logged, and it is discarded when the attempt ends for any reason. Two responses from the same randomness would reveal the key piece, and the engine refuses a second use.
+
+- Nothing is retransmitted. A message missing at the deadline of a round fails the attempt, and the next attempt begins.
+
+- An attempt that one party has left is left by all. A party that receives a first-round message for the next attempt abandons the current one at once and joins the next. This is how the parties resynchronise after a lost message without acknowledgements.
+
+- A session advances by one attempt at a time. A message numbered further ahead is refused, so that a single forged message cannot carry a session to its last attempt.
+
+- A session is single-use.
+
+#### 5.4 Faults
+
+Every abnormal end, in the ceremony and in signing, is one of a fixed lexicon of codes, each with a defined meaning, cause and remedy, and each naming the party concerned where that can be known. A code is what one party observed. We document the cases in which honest parties necessarily observe different codes, for example when a party sends different values to its two peers, and we show that in every such case before the trial signature no honest party returns a key.
+
+### 6. Hardening the sampler against timing side channels
+
+#### 6.1 The exposure
+
+In every attempt each party draws a secret mask, adds it to a value that depends on its key piece, and releases the sum only if its norm is small enough. Whoever learns the mask of a released response learns something about the key piece. The scheme draws the mask from a Gaussian distribution over a hyperball, and the adopted implementation does so in double-precision floating point by the Box-Muller transform \[8\]: for each pair of coordinates it converts two random 64-bit integers to floating point and computes a logarithm, a square root, a cosine and a sine. It then rounds the result. Library implementations of these functions are written for accuracy and speed and choose among code paths according to their argument. If the time taken depends on the secret values, time is a channel through which they can leak.
+
+#### 6.2 Measurement before change
+
+We first measured the code as published, changing no line of it, by fixed-against-random timing with Welch's t-test, the method known as dudect \[7\]. The two classes of inputs are prepared before any timing, the measurements of the two classes are interleaved in an order drawn from a cryptographic random source, the first measurements are discarded as warm-up, and the statistic is computed on the whole sample and again after cropping at the 90th, 95th and 99th percentiles. A result above 4.5 in absolute value is reported as a leak. Two controls decide whether a run counts: a byte comparison that returns at the first difference, which must be reported as a leak, and a constant-time comparison, which must not. If either control gives the other answer the run is void. No measurement is adjusted to obtain a verdict.
+
+On two processor families, the logarithm, the sine and the cosine of the standard library showed a dependence of their time on their input, and on one family the rounding did as well. The sampler as a whole showed a dependence of several microseconds between a fixed and a random seed.
+
+#### 6.3 Replacement in place
+
+We replaced four routines with routines that follow the algorithm of the library routine they replace, with the same floating-point operations in the same order, the same polynomials, the same argument reduction and the same constants, and that differ in one respect: wherever the library routine chooses between paths according to its argument, the replacement computes both and selects by a mask derived arithmetically from the argument. The result is therefore the same as that of the library for every input in the domain the sampler uses. This matters for correctness as much as for security, because the distribution of the mask is part of the security argument of the scheme, and a routine that returned a slightly different value would sample from a slightly different distribution.
+
+A fifth routine arose from the measurement itself. After the four replacements the sampler still showed a dependence on one processor family and not on the other. We traced it to the conversion of an unsigned 64-bit integer to floating point, for which that family has no single instruction, so that the compiler builds the conversion from the signed one with a branch on the top bit of the operand. The operand is 64 secret bits. We replaced the conversion with a routine that computes both cases and selects by a mask, and we applied the same care to the conversions inside the sine and cosine.
+
+#### 6.4 Evidence
+
+We support the claim that the replacements are equivalent and branch-free by three independent kinds of evidence.
+
+1.  Identity. Each replacement is compared with the routine it replaces on more than 100 million inputs, drawn over the domain and at its edges, and through 100,000 complete executions of the sampler, in the default build and in the build without assembly. We observed no mismatch in any bit.
+
+2.  Compiled code. A script disassembles the compiled routines for two processor architectures and counts conditional jumps. It reports none in the five routines on either architecture, and as a control it reports a positive count for the sampler that contains them, which legitimately branches on public loop counters.
+
+3.  Timing. After the replacements the five routines and the sampler as a whole show no evidence of dependence on either processor family at 50,000 measurements per class, in repeated runs, with valid controls.
+
+#### 6.5 What remains, and what is being done
+
+A result of no evidence means that no dependence was found at that number of measurements on that machine. It is not a proof of constant time. The test observes total time only. It does not observe what a process on the same processor could learn from caches or from the branch predictor, nor power or emanations. The sampler remains floating-point code with its algorithm as published. We report four further points in full, each with its remedy.
+
+1.  Square root and division. The sampler takes a square root of a secret value for each coordinate pair and divides once by the norm of the secret vector, and the norm test that decides the release of a response divides secret values. In the code measured for this paper these remain instructions of the processor. We found no dependence of their time on their operands on the two processor families measured. On other processors, chiefly older ones, the time of these two instructions is known to depend on their operands, and the security of the engine must not depend on which processor runs it. Both operations are therefore being replaced by routines computed on the bit pattern with integer arithmetic in a fixed number of steps, identical to the processor's result bit for bit, and the inspection of compiled code is being extended to count instructions that divide or take a square root in the routines concerned and to require that the count be zero.
+
+2.  The first uniform number of the sampler. The published implementation converts a 64-bit integer to a number in the interval from 0 to 1 inclusive, and the value 0 would reach the logarithm. Our first correction excluded 0 by drawing the number from 53 bits, which also truncates the Gaussian tail at about 8.6 standard deviations where the published line reaches about 9.4. The difference is minute, and we disclose it because the distribution of the mask is part of the security argument of the scheme. The line is being restored to the published conversion for every input except 0, which is mapped to the smallest value of the published range, so that the distribution is the published one with the single value 0 removed.
+
+3.  The number of released slots. The time a party takes to compute its responses follows the number of slots in which it releases a response. That number is carried by the response itself, in which an unreleased slot is transmitted as zeros, so that timing adds nothing to what a recipient already reads, and a protected channel hides those bytes from an outside observer and not the time of the response. The scheme is constructed so that the probability of releasing a response does not depend on the key piece: the acceptance region is contained in the support of the mask for every admissible key. We are adding a test that confirms this for the implementation by counting, over many fresh draws, the slots released under different key pieces, and comparing the distributions.
+
+4.  One observation under study. The logarithm, original and replacement alike, shows a difference of some tens of nanoseconds on one processor family when one particular fixed input is compared with random inputs, and none for another fixed input that we tested. Since the replacement contains no branch and the difference is the same for the library routine, we attribute it to the measurement of a fixed value against varying ones and not to the routine. We have not yet established this.
+
+### 7. Evaluation
+
+#### 7.1 Setting
+
+All measurements in this section were taken on one host with an Intel Xeon processor at 2.10 GHz, two cores, running Linux on the amd64 architecture, with the three parties as three separate processes that communicate over TCP on the loopback interface. The figures therefore measure computation and local message passing. They do not include the latency of a network between sites, which in a deployment with parties in different regions will dominate. Three rounds per attempt and an average of 1.85 attempts per signature give the number of round trips to expect.
+
+#### 7.2 Correctness
+
+In a run of 1,000 messages every signature was produced by the three processes jointly and verified a second time, in a separate process, by the ML-DSA implementation of the Go standard library. For every signature we also confirmed four refusals: with one bit of the message changed, with one bit of the signature changed, with a different context string, and under the public key of a second, independent ceremony. All 1,000 signatures verified and all 4,000 altered cases were refused. Every ceremony record was verified again from its bytes. The same test program runs with injected loss of messages, in which case signatures are still produced and the parties resynchronise as Section 5.3 describes.
+
+#### 7.3 Key generation
+
+- Ceremonies measured: 80, over 40 independent runs. Every one was accepted by all three parties.
+
+- Time for a ceremony, per party, including the trial signature: median 19 milliseconds.
+
+- Slowest ceremony observed: 82 milliseconds.
+
+- Largest message of the ceremony: 7,725 bytes, the partial public key with the transcript signature.
+
+#### 7.4 Signing
+
+- Signatures measured: 1,000, each observed at three parties.
+
+- Time per signature, per party: median 14.9 milliseconds, 95th percentile 50.9 milliseconds, maximum 111.7 milliseconds.
+
+- Time per attempt, per party: median 10.7 milliseconds.
+
+- Success rate per attempt: 0.54.
+
+- Attempts needed: one for 543 signatures, two for 247, three for 103, four for 55, and between five and ten for the remaining 52.
+
+- Throughput of one session at a time: 1,000 signatures in 22 seconds, with all three parties and the verifier on two cores.
+
+These figures are consistent with those the authors of the scheme report for local execution \[4\]. The variance in the time of a signature is inherent in a scheme with aborts and is geometric in the number of attempts.
+
+### 8. A native post-quantum account
+
+A threshold signature is of use to a custodian only if a ledger accepts it as authority over an asset. The accounts of EVM-compatible ledgers are addressed by 20 bytes derived from an ECDSA public key, and every deployed contract assumes that width. One approach is a contract per wallet that verifies a post-quantum signature. At the scale of custody, which may reach a very large number of wallets, that approach places a contract and its storage on the ledger for every wallet. We took a different one: the account is native to the execution layer.
+
+#### 8.1 Identifier and address
+
+A wallet is identified by 32 bytes computed from both of its public keys:
+
+> W = SHA3-256( 0x0E \|\| "AER-QW-ADDR-V1" \|\| algC \|\| algQ \|\| len(pkC) \|\| pkC \|\| len(pkQ) \|\| pkQ )
+
+where pkC is a compressed secp256k1 public key of 33 bytes, pkQ is an ML-DSA-65 public key of 1,952 bytes, and algC and algQ are one-byte identifiers of the two algorithms, so that a further algorithm can be admitted later without changing any existing identifier. The address that contracts and tokens see is the last 20 bytes of W. Existing contracts therefore operate on such an account without modification. The ledger stores W against the account, inside the account's own state and covered by the state root, and stores no public key: every transaction carries both keys, and the ledger recomputes W from them. A wallet thus adds 32 bytes to the state, and verification needs nothing but the transaction and that one stored value.
+
+#### 8.2 The transaction
+
+A new transaction type carries the fields of a classical transaction together with the two algorithm identifiers, the two public keys and the two signatures. Both signatures are made over one hash, which binds a fixed label, the chain identifier, the nonce of the account, the transaction fields and W. A signed transaction can therefore not be replayed on another chain, a second time, or under other keys. The post-quantum signature is a pure ML-DSA-65 signature over that hash with a context string reserved for this purpose. The ledger admits the transaction only if both signatures verify. An account that holds an identifier W refuses every classical transaction from then on. For such an account a forger must forge an ECDSA signature and an ML-DSA signature together, under keys whose identifier equals all 32 bytes of W.
+
+#### 8.3 What the 20-byte address does and does not provide
+
+We state the bound precisely, because it is the weakest link of the construction and the reader should not have to find it. Before an account has been declared, the ledger knows it only by 20 bytes. A different pair of keys whose identifier ends in the same 20 bytes could then be declared in its place. Finding such a pair is a preimage search on 160 bits: about 2^160 operations classically, which is the protection of every address of this family today, and about 2^80 sequential evaluations for a quantum adversary using Grover's algorithm, each evaluation comprising a full key generation. That is below the strength of ML-DSA-65, and it applies only to an account that has received assets before being declared. After declaration the ledger compares all 32 bytes at every transaction, and a second pair of keys with the same 20 bytes can neither declare nor spend.
+
+The design therefore requires declaration before use. A declaration is a transaction that carries the two public keys and moves nothing; the ledger writes W against the account if the account has no identifier, no code and no history. Every wallet created by the custody platform is declared at creation, before its address is communicated to anyone, and the platform does not give out the address of an undeclared wallet. A wallet created by other software that accepts assets before declaring itself has the protection of an ordinary address and no less.
+
+A second consequence of 160 bits is that a party able to perform about 2^80 classical operations could prepare a contract and a wallet of its own that collide on one address. The design excludes the case in both orders of arrival: the creation of a contract is refused at an address that holds an identifier, and a transaction of the new type is refused from an address that holds code, so that no address can be both a contract and a wallet.
+
+We retain the 20-byte address deliberately. It is what makes every deployed contract, token and tool operate on these accounts unchanged. Our position is that the ledger keeps a 20-byte address for as long as Ethereum does, and follows when Ethereum lengthens its address. The exception would be the adoption by Ethereum of the scheme described here, under which the 20-byte address is retained and control is bound to the 32-byte identifier.
+
+#### 8.4 Status
+
+The account, the transaction type and both verifications are implemented in the execution service of the ledger, with the post-quantum verification performed by a maintained open-source implementation of ML-DSA and tested against vectors produced by a separate implementation, that of the Go standard library. The change is merged and inactive: it takes effect at a block height that has not been set on any network. The two rules of Section 8.3 that keep contracts and wallets apart, and three further tightenings of the admission path identified in internal review, are merged as well and are inactive in the same way. A human-readable naming layer for the 32-byte identifiers is designed and is outside the scope of this paper.
+
+### 9. The cost of post-quantum authentication
+
+#### 9.1 Sizes
+
+- ML-DSA-65 signature: 3,309 bytes. ECDSA signature on secp256k1: 64 bytes. Ratio: about 51.
+
+- ML-DSA-65 public key: 1,952 bytes. Compressed secp256k1 public key: 33 bytes. Ratio: about 59.
+
+- A transaction of the new type, carrying both keys and both signatures: about 5,500 bytes, against about 110 bytes for a classical transfer.
+
+These sizes are those of the standard and do not depend on the number of parties: a threshold signature is indistinguishable in form from a single-signer one.
+
+#### 9.2 Compression does not help
+
+General-purpose compression is used in the networking of several ledgers. We tested whether it reduces post-quantum authentication data. We applied three compressors, each stronger than the fast compressor commonly used in ledger networking, to a sample of twenty real ML-DSA-65 signatures and public keys, singly and together. Every output was larger than its input: a signature of 3,309 bytes became 3,320 bytes under DEFLATE at its highest setting, and a public key of 1,952 bytes became 1,963. The byte entropy of both was 7.995 bits per byte. This is as theory predicts, since a signature and a public key are computationally indistinguishable from random strings apart from a few padding bytes in the hint of a signature. The cost of this data cannot be engineered away at the level of encoding. It can be reduced only by sending less of it, for example by aggregating many authorisations under one signature where one signer legitimately authorises many transfers, or by pricing it differently.
+
+#### 9.3 An administered fee bounds the cost
+
+On most public ledgers the fee of a transaction is set by a market for scarce block space, so that the cost of a given number of bytes varies with demand and cannot be known in advance. The ledger considered here sets its fee by a published rule: every transaction pays for the data it carries at a published price per megabyte, USD 60 at the time of writing, settled in the ledger's utility token. The price does not move with congestion. Under that rule a classical transfer costs about USD 0.006 and a transaction of the new type about USD 0.31.
+
+Two consequences follow. The first is predictability: an institution can know the cost of a post-quantum payment before it commits to one, at any level of activity on the ledger. The second is that the cost is a matter of rule and can be bounded by rule. Because the fee is computed by the protocol from the encoded size, the rate applied to authentication data, the public keys and signatures, is a parameter that the protocol can set separately from the rate for other data, as some ledgers already do for witness data. As an illustration, with authentication data counted at one quarter of the general rate a transaction of the new type would cost about USD 0.085, and at one tenth about USD 0.039. The storage and bandwidth that the data consumes are unchanged by such a rate, and the choice of rate is a question of policy that weighs the cost to nodes against the public interest in the adoption of post-quantum authentication. We present the mechanism and do not prescribe the rate.
+
+### 10. What is new
+
+We separate what we adopted from what we contribute. The signature scheme is ML-DSA \[1\]. The threshold arithmetic and its security proof are those of Mithril \[2, 3\], whose authors also describe distributed key generation in their work. To our knowledge the following are new in the form reported here, and we would be grateful to be corrected where prior work exists.
+
+1.  A complete specification and implementation, byte by byte, of the key generation ceremony that the authors of the scheme outline, for the three-of-three case, with the elements the outline leaves open: commitments bound to party and context, a transcript signed with post-quantum keys, a trial signature as the condition of acceptance, a publicly verifiable record, and a defined recovery from divergent outcomes without retransmission.
+
+2.  The construction by which an engine built on proof-of-concept arithmetic cannot emit an invalid signature: every candidate is verified by an independent implementation of the standard inside the only code path that can construct a returned signature.
+
+3.  Branch-free replacements for the floating-point logarithm, sine, cosine, rounding and unsigned integer conversion used by the Gaussian sampler of the scheme, shown identical bit for bit to the library routines on the sampler's domain, with the square root and the division to follow by the same method, together with the finding that the integer conversion is itself a secret-dependent branch on one common processor family.
+
+4.  A method of evidence for such replacements that combines large-scale identity testing, inspection of compiled code on two architectures, and controlled statistical timing, with each kind of evidence reported for what it does and does not establish.
+
+5.  A native ledger account under hybrid classical and post-quantum control that preserves the 20-byte address expected by deployed contracts while binding control, from declaration onward, to a 32-byte identifier of both public keys, at a state cost of 32 bytes per wallet, with an explicit account of the bound that the 20 bytes impose.
+
+6.  The observation that an administered per-byte fee makes the cost of post-quantum authentication predictable and bounded by rule, with measurements of the incompressibility that makes such a rule necessary.
+
+### 11. Limitations and open questions
+
+1.  The threshold arithmetic is adopted from code that its publishers describe as an academic proof of concept. We have changed a small number of lines, each marked and each listed, and added files around it. We have not rewritten it.
+
+2.  The ceremony has no established security proof, as is the case for the outline it follows. Appendix A is a proposed argument that has not been reviewed outside AEREDIUM, and it depends on hypotheses stated there.
+
+3.  The engine supports exactly three parties with all three required, at one parameter set. A quorum smaller than the number of parties is supported by the scheme and not yet by the engine.
+
+4.  The sampler remains floating-point code. The evidence of Section 6 concerns timing and compiled branches, on two processor families, and no other channel. The replacements of the square root and of the division, the restoration of the first uniform number and the test of the released slots, all described in Section 6.5, are in implementation and are not part of the code measured here.
+
+5.  An account is bound to its 32-byte identifier from its declaration. Before declaration it has the security of a 20-byte address, as Section 8.3 states.
+
+6.  All performance figures are from one host. Measurements across sites, and under concurrent sessions, have not been made.
+
+7.  The engine is a library with test transports. The party software that runs it inside a secure environment, the protection of key pieces at rest and the restoration of a lost piece are designed and are not evaluated here.
+
+8.  Neither the engine nor the native account has been reviewed by parties outside AEREDIUM. This paper is published for open review in order that they be.
+
+### 12. Conclusion
+
+A threshold signature that verifies under the post-quantum standard can be built today on published cryptography, and it is fast: on commodity hardware three parties generate a key in tens of milliseconds and sign in tens of milliseconds. The distance between the published scheme and an engine fit for custody lies elsewhere: in key generation without a dealer, in the guarantee that nothing invalid is ever returned, in the timing behaviour of floating-point arithmetic on secret values, and in the ledger's ability to accept the result at a cost that institutions can bear. We have reported our work on each, with its evidence and its limits. We submit it to the judgement of the research community, and we welcome correction.
+
+### Open review
+
+This paper is published for open review at https://github.com/aeredium/Quantum-Signature-Engine-Review. Comments, corrections and reports of weaknesses are received there as issues, in public, and each is answered there. The review concerns the design as this paper specifies it. The threshold arithmetic that the engine adopts is public \[9\]. The source of the engine and of the execution service of the ledger is not published with this paper.
+
+### References
+
+1.  National Institute of Standards and Technology. Module-Lattice-Based Digital Signature Standard. Federal Information Processing Standards Publication 204, August 2024.
+
+2.  S. Celi, R. del Pino, T. Espitau, G. Niot and T. Prest. Efficient Threshold ML-DSA. In 35th USENIX Security Symposium (USENIX Security 26), Baltimore, MD, August 2026, pages 6305-6324.
+
+3.  S. Celi, R. del Pino, T. Espitau, G. Niot and T. Prest. Efficient Threshold ML-DSA. Cryptology ePrint Archive, Paper 2026/013, 2026.
+
+4.  Mithril Team. Mithril: Efficient Threshold ML-DSA from Secret Sharing with Short Shares. Preview write-up in anticipation of a submission to the NIST Threshold Call, version 1.0, January 2026, and presentation at the NIST Multi-Party Threshold Schemes workshop, January 2026.
+
+5.  R. Canetti, R. Gennaro, S. Goldfeder, N. Makriyannis and U. Peled. UC Non-Interactive, Proactive, Threshold ECDSA with Identifiable Aborts. In ACM Conference on Computer and Communications Security (CCS), 2020.
+
+6.  C. Komlo and I. Goldberg. FROST: Flexible Round-Optimized Schnorr Threshold Signatures. In Selected Areas in Cryptography (SAC), 2020.
+
+7.  O. Reparaz, J. Balasch and I. Verbauwhede. Dude, is my code constant time? In Design, Automation and Test in Europe (DATE), 2017.
+
+8.  G. E. P. Box and M. E. Muller. A Note on the Generation of Random Normal Deviates. The Annals of Mathematical Statistics, 29(2), 1958, pages 610-611.
+
+9.  Threshold-ML-DSA. Source code repository of the threshold scheme, https://github.com/Threshold-ML-DSA/Threshold-ML-DSA. The code adopted in this work is that of commit 4b73be5.
+
+### Appendix A. A proposed security argument for the key generation ceremony
+
+#### A.1 Status
+
+This appendix proposes a reduction showing that the threshold scheme remains unforgeable when its key is generated by the ceremony of Section 4 instead of by a trusted dealer, for three parties with all three required. It is a proposed argument. It has not been reviewed outside AEREDIUM. It treats the hash H as a random oracle, and it rests on two hypotheses about the underlying scheme, stated in A.3, which we believe correspond to steps of the proof in \[2\] and which we have not been able to check line by line against that proof. Section A.7 lists what a reviewer should check first.
+
+#### A.2 Model and goal
+
+The adversary corrupts a set C of at most two of the three parties before the ceremony begins and controls them fully. It is rushing: in every round it sees the messages of the honest parties before choosing those of the corrupted ones. It controls delivery and may drop messages. Messages between honest parties are authenticated. Each party holds a long-term ML-DSA-65 key pair, and the long-term public keys of the three parties are fixed and known before the ceremony. The adversary may run many ceremonies, each under a fresh identifier, and may ask the honest parties to take part in signing sessions on messages of its choice under any key that an honest party has accepted.
+
+The adversary wins if it outputs a message, a context string and a signature that verify under a public key accepted by an honest party in some ceremony, where that message and context were never submitted to an honest party for signing under that key. The trial message of a ceremony counts as submitted. The claim is that no efficient adversary wins except with negligible probability. Robustness is not claimed: any one party can prevent a key or a signature.
+
+#### A.3 Hypotheses on the underlying scheme
+
+1.  Simulation of an honest signer (H1). There is an efficient simulator that, given the public matrix A, the partial public key t_h = A s1_h + s2_h of an honest party and the ability to program the random oracle of the signing protocol, and without the piece (s1_h, s2_h), produces that party's messages in any number of signing sessions, against arbitrary behaviour of the other parties, such that no efficient adversary distinguishes them from the messages of the real party, except with advantage e_sim. We believe this to be the central simulation step of the proof in \[2\], where the piece of an honest party is unknown to the reduction.
+
+2.  Unforgeability without signing queries for a pseudorandom key (H2). For a uniformly random matrix A and a uniformly random vector t, no efficient adversary, given (A, t) and access to the random oracle, outputs a message and a signature that verify under the public key derived from (A, t), except with probability e_nma. For ML-DSA this is the SelfTargetMSIS assumption of the standard analysis, in which the vector t is given in full.
+
+We also use the hardness of Module Learning With Errors for the distribution of a key piece, with advantage e_mlwe, and the unforgeability of single-signer ML-DSA-65 for the long-term keys, with advantage e_sig.
+
+#### A.4 Four lemmas
+
+Throughout, q denotes the number of queries to the random oracle and all hash outputs used as commitments are 256 bits.
+
+1.  Extraction. Except with probability at most (q^2 + q) / 2^256 per ceremony, every commitment c_j or d_j sent by a corrupted party either was produced by a query to the oracle, in which case the committed value r_j or t_j can be read from the list of queries at the moment the commitment is sent, or can never be opened. Two different openings of one commitment would be a collision, and an opening never queried would be a guess of a 256-bit output.
+
+2.  Independence. An honest party reveals r_h only after it holds all three commitments c, and reveals t_h only after it holds all three commitments d. Its own commitments hide these values: c_h is the hash of a uniform 256-bit string, and d_h is the hash of t_h, which the adversary could have queried in advance only by predicting an output of the honest key derivation. By the extraction lemma the corrupted values r_j are therefore fixed before r_h is revealed, and the corrupted values t_j are fixed before t_h is revealed. The first gives that R contains a uniform 256-bit string unknown to the adversary when its own strings were fixed, so that the query H(RHO, ctx, R) has not been made before, except with probability q / 2^256, and the matrix seed is a fresh oracle output. The second gives that the sum D of the corrupted partial public keys is fixed before t_h is revealed.
+
+3.  Distribution of the honest piece. The seed of the honest piece is H(KEYGEN, ctx, h, k_h, R), where k_h is uniform, 256 bits, and never sent. Unless the adversary queries the oracle on k_h, which happens with probability at most q / 2^256, that seed is uniform and independent of the adversary's view, and the piece derived from it has exactly the distribution of a piece derived by the dealer of the scheme from a uniform seed.
+
+4.  Agreement. If two honest parties both complete round 5 of one ceremony, they hold the same transcript, hence the same matrix seed and the same three commitments d, hence by the extraction lemma the same three partial public keys and the same public key. Otherwise one of them would have accepted, over its own transcript, the transcript signature that the other made over a different transcript, which is a forgery under the other's long-term key and happens with probability at most e_sig.
+
+#### A.5 Proposed theorem and proof
+
+Proposed theorem. Under H1, H2, the hardness of MLWE and the unforgeability of ML-DSA-65, and with H modelled as a random oracle, an adversary that runs at most n_c ceremonies and makes at most q oracle queries wins the game of A.2 with probability at most
+
+> n_c \* ( 2 \* e_mlwe + 2 \* e_sim + e_nma + e_sig ) + n_c \* (q^2 + 5q) / 2^256 .
+
+Proof, by a sequence of games. Game 0 is the real game. The reduction guesses which ceremony produces the key under which the adversary forges, which costs the factor n_c; the keys of the other ceremonies are generated honestly, which is possible because every hash of a ceremony takes its own context as first input, so that the ceremonies have no oracle query in common.
+
+Game 1. The game aborts on the bad events of the extraction, independence and distribution lemmas and, when two parties are honest, on the event of the agreement lemma. From here on, in the target ceremony, the reduction reads each corrupted r_j and t_j from the oracle's list when its commitment arrives, the matrix seed is a fresh oracle output, every honest piece is distributed as a dealer's piece, and all honest parties that complete round 5 hold one public key.
+
+Game 2. For each honest party, its messages in the trial signature and in every later signing session under the target key are produced by the simulator of H1 from A and t_h, without the piece. Rounds 1 to 5 of the ceremony never use the piece except to compute t_h, and the transcript signature uses the long-term key, which the reduction holds. The change is detected with advantage at most e_sim for each honest party.
+
+Game 3. For each honest party, t_h is replaced by a uniformly random vector. The piece is no longer used anywhere after Game 2, and by the distribution lemma (A, t_h) was an MLWE sample for the distribution of a piece, with A determined by a fresh oracle output that the reduction programs to the seed of its challenge matrix. The change is detected with advantage at most e_mlwe for each honest party.
+
+Game 4. In Game 3 the public key is derived from t = t_h + D, summed over the honest parties, where D is fixed before any honest t_h is revealed and each honest t_h is uniform. The vector t is therefore uniform given the adversary's view at the moment D is fixed, and its later view depends on t only through the public key and the simulated signing messages, which are functions of (A, t_h) and of programmed oracle answers. An adversary that forges in Game 3 thus yields an adversary against H2 for the pair (A, t): the reduction receives (A, t), chooses the honest t_h so that the sum equals t once D is known, which it can do because D is extracted before it must reveal anything that depends on t_h other than a hash that it programs, and outputs the adversary's forgery. This bounds the success probability in Game 3 by e_nma.
+
+Summing the differences over at most two honest parties gives the bound. The adversary may abort a ceremony after seeing the honest partial public key and so choose among several uniformly random keys; the factor n_c accounts for this.
+
+#### A.6 What the argument does not cover
+
+- Corruption of a party during or after the ceremony. The argument is for corruption fixed in advance.
+
+- Composition with other protocols beyond the independence of ceremonies under distinct identifiers.
+
+- The exactness of the implementation. The argument concerns the ceremony as specified, with real-valued sampling as in the analysis of the scheme, and not floating-point arithmetic or side channels, which Section 6 addresses separately.
+
+- Any quorum smaller than the number of parties, where key pieces are shared among subsets and a party could contribute a piece that is not short without a trial signature revealing it.
+
+#### A.7 What a reviewer should check first
+
+1.  That H1 holds in the form stated, in particular that the simulator of the underlying proof needs only the partial public key of the honest party and not the pieces of the corrupted parties. In the dealer setting the reduction knows the corrupted pieces. Here the corrupted partial public keys are arbitrary vectors for which no short piece need exist, and the simulation must not depend on one.
+
+2.  That revealing each partial public key in full, as the ceremony does, is covered. The standard analysis of ML-DSA gives the adversary the vector t in full. We assume the same for the partial keys, each of which is an MLWE sample on its own.
+
+3.  The step of Game 4 in which the reduction fixes the honest partial public key after extracting D while having already sent the commitment d_h. This requires programming the oracle at a point the adversary has not queried, which holds because the value is unknown to it, and it is the step we would most like to see examined.
+
+4.  The treatment of a rushing adversary that aborts selectively, and whether the factor n_c is the right cost.
