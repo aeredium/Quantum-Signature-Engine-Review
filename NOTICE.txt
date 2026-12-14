@@ -1,0 +1,7 @@
+Copyright 2026 AEREDIUM IP Ltd. All rights reserved.
+
+This repository is published for review. Any person or organisation, commercial or not, including banks, financial institutions, security firms, universities, and government departments and agencies of any country, may download its contents and, for the sole purpose of reviewing and checking the work, build the proof and run the checks it contains on its own machines. You may quote from it, with attribution, in a comment, a report or a review.
+
+No other right is granted. You may not copy, modify, republish or distribute its contents, use them in any product or service, or build other work on them, without the written permission of AEREDIUM IP Ltd. No licence under any patent or patent application is granted.
+
+The libraries and tools that the proof depends on are not part of this repository. Each belongs to its owners and is governed by its own licence.

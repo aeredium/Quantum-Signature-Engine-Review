@@ -1,0 +1,16 @@
+name = "Group101Proof"
+defaultTargets = ["Group101Proof"]
+
+[[require]]
+name = "VCVio"
+git = "https://github.com/Verified-zkEVM/VCVio"
+rev = "a67dc14a18c8fb0327b8d23d7207652d5f318c29"
+
+[[lean_lib]]
+name = "Group101Proof"
+
+# The false records of the negative tests. Never a default target, never imported by the proof.
+[[lean_lib]]
+name = "Negative"
+srcDir = "tests"
+globs = ["Negative.+"]
