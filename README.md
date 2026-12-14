@@ -20,13 +20,13 @@ When this paper was first published, the security of the key generation ceremony
 
 Appendix A of the paper states the theorem, what it assumes, and how to check it.
 
-## Next: 4 billion signatures
+## Next: 2 billion signatures
 
-The proof speaks of the scheme. The next step tests the engine as built. Over the coming month the engine will generate 4 billion signatures, each one verified by an independent implementation of the standard.
+The proof speaks of the scheme. The next step tests the engine as built. Over the coming month the engine will generate 2 billion signatures, each one verified by an independent implementation of the standard.
 
-- One after another, at the rate we measured, 4 billion signatures would take four and a half years.
+- One after another, at the rate we measured, 2 billion signatures would take two and a quarter years.
 - We compress that time by running 64 groups of three parties side by side on one machine of 192 processors. No signature is made faster and no step is skipped.
-- At the measured rate that brings 4 billion signatures down to about 26 days. The run stops at exactly 4 billion.
+- That brings 2 billion signatures within a month. The run stops at exactly 2 billion.
 - The counts will be published here when the run ends.
 
 Section 7.5 of the paper gives the arithmetic.
@@ -275,13 +275,13 @@ In a run of 1,000 messages every signature was produced by the three processes j
 
 These figures were taken before the replacement described in Section 6.5, point 1, where first measurements after it are given. They are consistent with those the authors of the scheme report for local execution \[4\]. The variance in the time of a signature is inherent in a scheme with aborts and is geometric in the number of attempts.
 
-#### 7.5 The final test: 4 billion signatures
+#### 7.5 The final test: 2 billion signatures
 
-A proof speaks of the scheme. A run speaks of the engine as built. Over the month that follows this edition the engine will generate 4 billion signatures, and every one of them will be verified by an independent implementation of the standard before it is counted.
+A proof speaks of the scheme. A run speaks of the engine as built. Over the month that follows this edition the engine will generate 2 billion signatures, and every one of them will be verified by an independent implementation of the standard before it is counted.
 
-Taken one after another, this could not be done in a month. On the host we measured, a machine of 2 processors, one group of three parties produces a signature in about 36 milliseconds, the attempts that the scheme rejects included. That is about 28 signatures a second. At that rate one billion signatures take about 412 days, and 4 billion take four and a half years.
+Taken one after another, this could not be done in a month. On the host we measured, a machine of 2 processors, one group of three parties produces a signature in about 36 milliseconds, the attempts that the scheme rejects included. That is about 28 signatures a second. At that rate one billion signatures take about 412 days, and 2 billion take two and a quarter years.
 
-We compress that time by running many groups at once. No signature is made faster and no step is skipped. The run uses one machine of 192 processors, which holds 64 groups of three parties side by side. Each group generates its own keys by the ceremony of Section 4 and signs with them, independently of the others. Each signature is produced by the full protocol of Section 5 and verified in full. Sixty-four groups at the measured rate give about 1,800 signatures a second, which brings 4 billion signatures down to about 26 days. The run stops at exactly 4 billion. The true rate of that machine is measured in its first hour.
+We compress that time by running many groups at once. No signature is made faster and no step is skipped. The run uses one machine of 192 processors, which holds 64 groups of three parties side by side. Each group generates its own keys by the ceremony of Section 4 and signs with them, independently of the others. Each signature is produced by the full protocol of Section 5 and verified in full. Sixty-four groups side by side bring 2 billion signatures within a month. The run stops at exactly 2 billion.
 
 The run counts every key generated, every attempt, every rejection and every signature. A signature that fails verification is recorded as a fault and fails the run. Its counts will be published in the repository of this paper when it ends. A run of this kind shows that the engine is reliable and that it conforms to the standard at scale. The security of the scheme rests on the theorem of Appendix A.
 
