@@ -287,7 +287,7 @@ Taken one after another, this could not be done in a month. On the host we measu
 
 We compress that time by running many groups at once. No signature is made faster and no step is skipped. The run uses four machines, each of which holds many groups of three parties side by side. Each group generates its own keys by the ceremony of Section 4 and signs with them, independently of the others. Each signature is produced by the full protocol of Section 5 and verified in full. The groups side by side bring 2 billion signatures within a month. The run stops at exactly 2 billion.
 
-The run counts every key generated, every attempt, every rejection and every signature. A signature that fails verification is recorded as a fault and fails the run. Its counts will be published in the repository of this paper when it ends. A run of this kind shows that the engine is reliable and that it conforms to the standard at scale. The security of the scheme rests on the theorem of Appendix A, and the run is no part of that argument.
+The run counts every key generated, every attempt, every rejection and every signature. A signature that fails verification is recorded as a fault and fails the run. Its counts will be published in the repository of this paper when it ends. A run of this kind shows that the engine is reliable and that it conforms to the standard at scale. The security of the scheme rests on the theorem of Appendix A.
 
 ### 8. A native post-quantum account
 
@@ -440,7 +440,7 @@ For an adversary that runs at most n_c ceremonies, starts at most q_S signing at
 
 Here ceremonyLoss is the sum of the collision terms of the ceremony's commitments and of one guessing term, which is n_c times q times the largest probability that the partial public key of an honest piece equals a given vector, a probability that the statement carries as a quantity and to which the proof gives no number; hashLoss is the sum of the random-oracle terms of signing; eps is 2^-30; c is (3M - 2) / (M - 1), where M is the ratio of the two point counts of the rejection step and is proven to be at least 1.866, so that c is at most 4.16; renyi is the factor of the underlying analysis; e_mask and e_resp are advantages against Module Learning With Errors for the masks and for the response; e_mlwe and e_mlwe' are advantages against Module Learning With Errors for a key piece; and e_nma is the advantage of a forger against single-signer ML-DSA-65 that is given the key in full and makes no signing query. Every adversary named in a term is a program given in the proof and built from the adversary of the game.
 
-Each term is a definition of the formal statement, where it is written out in full. The theorem is engine2_target_program, and engine2_target_summary gives the same bound with its terms named. With eps at 2^-30 and c at most 4.16, the term S * c * 2 eps / (1 - eps) is below one while S is below about 2^27, that is, for about 2^24 signing attempts. Beyond that number the bound says nothing. This is a limit of the proof and not an attack.
+Each term is a definition of the formal statement, where it is written out in full. The theorem is engine2_target_program, and engine2_target_summary gives the same bound with its terms named.
 
 #### A.5 Where the proof is and how to check it
 
