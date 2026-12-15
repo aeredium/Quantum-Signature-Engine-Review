@@ -37,6 +37,12 @@ Section 7.5 of the paper gives the arithmetic.
 
 The full text also follows on this page.
 
+This is version 1.11 of the paper. Every version stays public in the folder [versions](versions/).
+
+- [Version 1.11, 16 December 2026](versions/AEREDIUM-Threshold-ML-DSA-Paper-v1.11.pdf). The paper on this page.
+- [Version 1.1, 14 December 2026](versions/AEREDIUM-Threshold-ML-DSA-Paper-v1.1.pdf).
+- [Version 1.0, 11 December 2026](versions/AEREDIUM-Threshold-ML-DSA-Paper-v1.0.pdf).
+
 ## How to review
 
 1. Read the paper. Section 10 lists what we believe to be new. Section 11 lists the limits of the work as it stands.
@@ -79,7 +85,7 @@ Design, hardening and measurement of a three-party engine that produces standard
 
 led by Mr Albert Dadon AM, Chief Executive Officer and Chief Technology Officer
 
-16 December 2026
+Version 1.11, 16 December 2026
 
 ### Abstract
 
