@@ -13,7 +13,7 @@ AEREDIUM operates a Layer 1 blockchain that uses neither proof of stake nor proo
 When this paper was first published, the security of the key generation ceremony was an argument. It is now a theorem.
 
 - The key generation ceremony and the signing protocol are proven unforgeable against an adversary that controls two of the three parties, for each of the three parties as the honest one.
-- The proof runs to 2,187 theorems. It reduces a forgery to the two problems on which ML-DSA itself rests.
+- The proof runs to 2,187 theorems. It reduces a forgery to the unforgeability of single-signer ML-DSA-65 and to Module Learning With Errors.
 - The proof was written by an artificial intelligence, Claude Fable 5.2, made by Anthropic, working under the direction of the AEREDIUM technical team. The work began on 8 December 2026 with the signing engine, and the proof stood complete on 14 December 2026.
 - Three independent proof checkers accept every theorem. None of the three is an artificial intelligence, and none was written by AEREDIUM.
 - You need trust neither the author of the proof nor us. The proof is in the folder [proof](proof/). Two commands check it on your own machine.
@@ -163,7 +163,7 @@ The ceremony produces a record of public values only: the identifier, the label,
 
 #### 4.4 Divergent outcomes
 
-The protocol has no acknowledgements, and nothing is sent twice. One lost message in the trial signature can therefore leave two parties with an accepted key and the third without the signature that proves it. At three of three the accepted key cannot sign without the third piece, so the third party must not destroy it. We define a party to have answered a trial attempt once it has released its response for that attempt. A party that has answered and then ends without the trial signature keeps its piece in an unaccepted key, which cannot sign, and reports a dedicated code. When it is later given the record of another party, it accepts only if the record is byte for byte consistent with its own view of the ceremony and the trial signature verifies for the public key that it computed itself. A trial signature is public, so the channel by which the record arrives does not matter. If no party holds a record, every unaccepted key is erased and a new ceremony is run.
+The protocol has no acknowledgements, and nothing is sent twice. One lost message in the trial signature can therefore leave two parties with an accepted key and the third without the signature that proves it. At three of three the accepted key cannot sign without the third piece, so the third party must not destroy it. We define a party to have answered a trial attempt once it has released its response for that attempt. A party that has answered and then ends without the trial signature keeps its piece in an unaccepted key, which cannot sign, and reports a dedicated code. The one exception is a party at which every trial attempt was complete and was rejected by its own gate: the two others were given the same messages and rejected them too, and the piece is erased. When it is later given the record of another party, it accepts only if the record is byte for byte consistent with its own view of the ceremony and the trial signature verifies for the public key that it computed itself. A trial signature is public, so the channel by which the record arrives does not matter. If no party holds a record, every unaccepted key is erased and a new ceremony is run.
 
 #### 4.5 The security proof
 
@@ -241,7 +241,7 @@ A result of no evidence means that no dependence was found at that number of mea
 
 2.  The first uniform number of the sampler. The published implementation converts a 64-bit integer to a number in the interval from 0 to 1 inclusive, and the value 0 would reach the logarithm. Our first correction excluded 0 by drawing the number from 53 bits, which also truncates the Gaussian tail at about 8.6 standard deviations where the published line reaches about 9.4. The difference is minute, and we disclose it because the distribution of the mask is part of the security argument of the scheme. The line has been restored to the published conversion for every input except 0, which is mapped to the smallest value of the published range, so that the distribution is the published one with the single value 0 removed.
 
-3.  The released slots. The time a party takes to compute its responses follows the number of slots in which it releases a response and, to a smaller degree, which slots they are. Both are carried by the response itself, in which an unreleased slot is transmitted as zeros, so that timing adds nothing to what a recipient already reads, and a protected channel hides those bytes from an outside observer and not the time of the response. The scheme is constructed so that the probability of releasing a response does not depend on the key piece: the acceptance region is contained in the support of the mask for every admissible key. A test now checks this for the implementation without a clock: for pairs of key pieces it counts, over many fresh draws for each piece, how many slots and which slots are released, and compares the distributions, and the code must pass it before it is run. With the set of released slots held equal, the timing test found no dependence of the time of a response on the key piece in the pairs it compared.
+3.  The released slots. The time a party takes to compute its responses follows the number of slots in which it releases a response and, to a smaller degree, which slots they are. Both are carried by the response itself, in which an unreleased slot is transmitted as zeros, so that timing adds nothing to what a recipient already reads, and a protected channel hides those bytes from an outside observer and not the time of the response. The scheme is constructed so that the probability of releasing a response depends on the key piece by no more than the small quantity that the proof of Appendix A bounds. A test now checks for the implementation, without a clock, that the slots released do not tell two key pieces apart: for pairs of key pieces it counts, over many fresh draws for each piece, how many slots and which slots are released, and compares the distributions, and the code must pass it before it is run. With the set of released slots held equal, the timing test found no dependence of the time of a response on the key piece in the pairs it compared.
 
 4.  One observation, explained. The logarithm, original and replacement alike, showed a difference of some tens of nanoseconds on one processor family when one particular fixed input was compared with random inputs, and none for another fixed input. The cause is the input. The fixed input was 0.5, a power of two, for which the reduced argument of the logarithm is exactly zero, so that the routine divided zero by two and multiplied by zero throughout, and a processor may take a different time for a zero operand. With an ordinary fixed input, original and replacement alike showed no dependence. The inputs concerned are the exact powers of two, a negligible fraction of the values the sampler passes, and the division is among those replaced under point 1.
 
@@ -299,7 +299,7 @@ A wallet is identified by 32 bytes computed from both of its public keys:
 
 > W = SHA3-256( 0x0E \|\| "AER-QW-ADDR-V1" \|\| algC \|\| algQ \|\| len(pkC) \|\| pkC \|\| len(pkQ) \|\| pkQ )
 
-where pkC is a compressed secp256k1 public key of 33 bytes, pkQ is an ML-DSA-65 public key of 1,952 bytes, and algC and algQ are one-byte identifiers of the two algorithms, so that a further algorithm can be admitted later without changing any existing identifier. The address that contracts and tokens see is the last 20 bytes of W. Existing contracts therefore operate on such an account without modification. The ledger stores W against the account, inside the account's own state and covered by the state root, and stores no public key: every transaction carries both keys, and the ledger recomputes W from them. A wallet thus adds 32 bytes to the state, and verification needs nothing but the transaction and that one stored value.
+where pkC is a compressed secp256k1 public key of 33 bytes, pkQ is an ML-DSA-65 public key of 1,952 bytes, and algC and algQ are one-byte identifiers of the two algorithms, so that a further algorithm can be admitted later without changing any existing identifier. The address that contracts and tokens see is the last 20 bytes of W. Existing contracts therefore hold assets for such an account, pay it and are called by it without modification. What does not carry over is a signature that a contract checks against the address itself, as the permit of a token does: no classical key alone recovers to this address. The ledger stores W against the account, inside the account's own state and covered by the state root, and stores no public key: every transaction carries both keys, and the ledger recomputes W from them. A wallet thus adds one storage slot to the state, the 32 bytes of W under one fixed key, and verification needs nothing but the transaction and that one stored value.
 
 #### 8.2 The transaction
 
@@ -309,11 +309,11 @@ A new transaction type carries the fields of a classical transaction together wi
 
 We state the bound precisely, because it is the weakest link of the construction and the reader should not have to find it. Before an account has been declared, the ledger knows it only by 20 bytes. A different pair of keys whose identifier ends in the same 20 bytes could then be declared in its place. Finding such a pair is a preimage search on 160 bits: about 2^160 operations classically, which is the protection of every address of this family today, and about 2^80 sequential evaluations for a quantum adversary using Grover's algorithm, each evaluation comprising a full key generation. That is below the strength of ML-DSA-65, and it applies only to an account that has received assets before being declared. After declaration the ledger compares all 32 bytes at every transaction, and a second pair of keys with the same 20 bytes can neither declare nor spend.
 
-The design therefore requires declaration before use. A declaration is a transaction that carries the two public keys and moves nothing; the ledger writes W against the account if the account has no identifier, no code and no history. Every wallet created by the custody platform is declared at creation, before its address is communicated to anyone, and the platform does not give out the address of an undeclared wallet. A wallet created by other software that accepts assets before declaring itself has the protection of an ordinary address and no less.
+The design therefore requires declaration before use. A declaration is a transaction that carries the two public keys and moves nothing; the ledger writes W against the account if the account holds no identifier, has no code and has sent no transaction. The custody platform is therefore required to declare every wallet at creation, before its address is communicated to anyone, and to give out the address of no undeclared wallet. That rule is the platform's, and it is not part of the execution service whose status Section 8.4 gives. A wallet created by other software that accepts assets before declaring itself has the protection of an ordinary address and no less.
 
 A second consequence of 160 bits is that a party able to perform about 2^80 classical operations could prepare a contract and a wallet of its own that collide on one address. The design excludes the case in both orders of arrival: the creation of a contract is refused at an address that holds an identifier, and a transaction of the new type is refused from an address that holds code, so that no address can be both a contract and a wallet.
 
-We retain the 20-byte address deliberately. It is what makes every deployed contract, token and tool operate on these accounts unchanged. Our position is that the ledger keeps a 20-byte address for as long as Ethereum does, and follows when Ethereum lengthens its address. The exception would be the adoption by Ethereum of the scheme described here, under which the 20-byte address is retained and control is bound to the 32-byte identifier.
+We retain the 20-byte address deliberately. It is what lets every deployed contract and token hold assets for these accounts, pay them and be called by them unchanged. Our position is that the ledger keeps a 20-byte address for as long as Ethereum does, and follows when Ethereum lengthens its address. The exception would be the adoption by Ethereum of the scheme described here, under which the 20-byte address is retained and control is bound to the 32-byte identifier.
 
 #### 8.4 Status
 
@@ -327,7 +327,7 @@ The account, the transaction type and both verifications are implemented in the 
 
 - ML-DSA-65 public key: 1,952 bytes. Compressed secp256k1 public key: 33 bytes. Ratio: about 59.
 
-- A transaction of the new type, carrying both keys and both signatures: about 5,500 bytes, against about 110 bytes for a classical transfer.
+- A transaction of the new type, carrying both keys and both signatures: about 5,400 bytes, against about 110 bytes for a classical transfer.
 
 These sizes are those of the standard and do not depend on the number of parties: a threshold signature is indistinguishable in form from a single-signer one.
 
@@ -337,9 +337,9 @@ General-purpose compression is used in the networking of several ledgers. We tes
 
 #### 9.3 An administered fee bounds the cost
 
-On most public ledgers the fee of a transaction is set by a market for scarce block space, so that the cost of a given number of bytes varies with demand and cannot be known in advance. The ledger considered here sets its fee by a published rule: every transaction pays for the data it carries at a published price per megabyte, USD 60 at the time of writing, settled in the ledger's utility token. The price does not move with congestion. Under that rule a classical transfer costs about USD 0.006 and a transaction of the new type about USD 0.31.
+On most public ledgers the fee of a transaction is set by a market for scarce block space, so that the cost of a given number of bytes varies with demand and cannot be known in advance. The ledger considered here sets its fee by a published rule: every transaction pays for the data it carries at a published price per megabyte, USD 60 at the time of writing, settled in the ledger's utility token. The price does not move with congestion. Under that rule a classical transfer costs about USD 0.007 and a transaction of the new type about USD 0.33.
 
-Two consequences follow. The first is predictability: an institution can know the cost of a post-quantum payment before it commits to one, at any level of activity on the ledger. The second is that the cost is a matter of rule and can be bounded by rule. Because the fee is computed by the protocol from the encoded size, the rate applied to authentication data, the public keys and signatures, is a parameter that the protocol can set separately from the rate for other data, as some ledgers already do for witness data. As an illustration, with authentication data counted at one quarter of the general rate a transaction of the new type would cost about USD 0.085, and at one tenth about USD 0.039. The storage and bandwidth that the data consumes are unchanged by such a rate, and the choice of rate is a question of policy that weighs the cost to nodes against the public interest in the adoption of post-quantum authentication. We present the mechanism and do not prescribe the rate.
+Two consequences follow. The first is predictability: an institution can know the cost of a post-quantum payment before it commits to one, at any level of activity on the ledger. The second is that the cost is a matter of rule and can be bounded by rule. Because the fee is computed by the protocol from the encoded size, the rate applied to authentication data, the public keys and signatures, is a parameter that the protocol can set separately from the rate for other data, as some ledgers already do for witness data. As an illustration, with authentication data counted at one quarter of the general rate a transaction of the new type would cost about USD 0.084, and at one tenth about USD 0.036. The storage and bandwidth that the data consumes are unchanged by such a rate, and the choice of rate is a question of policy that weighs the cost to nodes against the public interest in the adoption of post-quantum authentication. We present the mechanism and do not prescribe the rate.
 
 ### 10. What is new
 
@@ -355,7 +355,7 @@ We separate what we adopted from what we contribute. The signature scheme is ML-
 
 5.  A method of evidence for such replacements that combines large-scale identity testing, inspection of compiled code on two architectures, and controlled statistical timing, with each kind of evidence reported for what it does and does not establish.
 
-6.  A native ledger account under hybrid classical and post-quantum control that preserves the 20-byte address expected by deployed contracts while binding control, from declaration onward, to a 32-byte identifier of both public keys, at a state cost of 32 bytes per wallet, with an explicit account of the bound that the 20 bytes impose.
+6.  A native ledger account under hybrid classical and post-quantum control that preserves the 20-byte address expected by deployed contracts while binding control, from declaration onward, to a 32-byte identifier of both public keys, at a state cost of one storage slot per wallet, with an explicit account of the bound that the 20 bytes impose.
 
 7.  The observation that an administered per-byte fee makes the cost of post-quantum authentication predictable and bounded by rule, with measurements of the incompressibility that makes such a rule necessary.
 
@@ -409,7 +409,7 @@ This paper is published for open review at https://github.com/aeredium/Quantum-S
 
 #### A.1 Status
 
-This appendix states the theorem that the threshold scheme remains unforgeable when its key is generated by the ceremony of Section 4, for three parties with all three required, and says where its proof is and how to check it. The proof is written in the proof language Lean 4. It was written by an artificial intelligence, Claude Fable 5.2, made by Anthropic, working under the direction of the AEREDIUM technical team. The work began on 8 December 2026 and the proof stood complete on 14 December 2026. It is accepted by three independent proof checkers. The hash functions are modelled as a random oracle. Section A.7 lists what a reviewer should read first.
+This appendix states the theorem that the threshold scheme remains unforgeable when its key is generated by the ceremony of Section 4, for three parties with all three required, and says where its proof is and how to check it. The proof is written in the proof language Lean 4. It was written by an artificial intelligence, Claude Fable 5.2, made by Anthropic, working under the direction of the AEREDIUM technical team. The work began on 8 December 2026 and the proof stood complete on 14 December 2026. It is accepted by three independent proof checkers. The hash of the ceremony and the commitment, message and challenge hashes of the scheme are modelled as a random oracle. The other uses of the hash function, among them the expansion of the matrix seed, are fixed functions of the model. Section A.7 lists what a reviewer should read first.
 
 #### A.2 Model and goal
 
@@ -419,7 +419,7 @@ The adversary wins if it outputs a message, a context string and a signature tha
 
 #### A.3 What the theorem assumes
 
-The theorem reduces a forgery to two problems.
+The theorem reduces a forgery to two problems, each as the model has it: the matrix of the model is expanded from a 32-byte seed by a fixed function, and its key generation draws independently the values that FIPS 204 derives from one seed.
 
 1.  Unforgeability of single-signer ML-DSA-65 for a key given in full and no signing queries.
 
@@ -457,9 +457,13 @@ The first builds the proof with the kernel of Lean, exports it, and has nanoda a
 
 - Composition with other protocols beyond the independence of ceremonies under distinct identifiers.
 
-- The exactness of the implementation. The theorem concerns the ceremony as specified, with real-valued sampling as in the analysis of the scheme, and not floating-point arithmetic or side channels, which Section 6 addresses separately.
+- The exactness of the implementation. The theorem concerns a model in which the sampler is ideal, drawing the masks uniformly among the points of a fine grid in the ball, and the arithmetic is exact. It does not concern floating-point arithmetic or side channels, which Section 6 addresses separately.
 
 - Any quorum smaller than the number of parties, where key pieces are shared among subsets and a party could contribute a piece that is not short without a trial signature revealing it.
+
+- The work of the reductions. Each adversary named in the bound is a program given in the proof, and no bound on its running time is proven.
+
+The proof folder lists in full what the model takes from the signing code as given, eighteen points of which none is proven of the code, and everything the model leaves out, in its document docs/statement.md.
 
 #### A.7 What a reviewer should check first
 
