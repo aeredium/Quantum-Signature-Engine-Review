@@ -36,9 +36,10 @@ Section 7.4 of the paper describes the run.
 
 The full text also follows on this page.
 
-This is version 1.2 of the paper. Every version stays public in the folder [versions](versions/).
+This is version 1.21 of the paper. Every version stays public in the folder [versions](versions/).
 
-- [Version 1.2, 16 December 2026](versions/AEREDIUM-Threshold-ML-DSA-Paper-v1.2.pdf). The paper on this page.
+- [Version 1.21, 17 December 2026](versions/AEREDIUM-Threshold-ML-DSA-Paper-v1.21.pdf). The paper on this page.
+- [Version 1.2, 16 December 2026](versions/AEREDIUM-Threshold-ML-DSA-Paper-v1.2.pdf).
 - [Version 1.11, 16 December 2026](versions/AEREDIUM-Threshold-ML-DSA-Paper-v1.11.pdf).
 - [Version 1.1, 14 December 2026](versions/AEREDIUM-Threshold-ML-DSA-Paper-v1.1.pdf).
 - [Version 1.0, 11 December 2026](versions/AEREDIUM-Threshold-ML-DSA-Paper-v1.0.pdf).
@@ -85,7 +86,7 @@ Design, hardening and measurement of a three-party engine that produces standard
 
 led by Mr Albert Dadon AM, Chief Executive Officer and Chief Technology Officer
 
-Version 1.2, 16 December 2026
+Version 1.21, 17 December 2026
 
 ### Abstract
 
@@ -219,7 +220,7 @@ The reason is one number in the security bound. The rejection test cannot cover 
 
 At 510577 it is at most 2^-80, proven by a count in whole numbers. The theorem then keeps the chance of a forgery below one in a trillion for the first 18 billion signing attempts of a key, whoever causes them, which is more than 3 billion signatures when the parties sign honestly. No message, signature or key changes its size.
 
-We thank the reviewer who showed, in the open review, how much the bound depends on this radius.
+We thank the reviewer, Mr Ryan Walker, who showed, in the open review, how much the bound depends on this radius.
 
 ### 6. Hardening the sampler against timing side channels
 
