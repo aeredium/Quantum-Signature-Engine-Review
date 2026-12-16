@@ -49,5 +49,5 @@ The licence of each library was read from the licence file at the root of the pa
 
 - The specification of the ceremony of the signing engine. Its text is kept in `spec/ceremony.md`.
 - "Efficient Threshold ML-DSA", 35th USENIX Security Symposium, 2026, in its full version, which is also report 2026/013 of the Cryptology ePrint Archive. It was read whole. The text is under its publishers' copyright and is not stored in this repository: it is cited by section, theorem, figure and game, and described in this repository's own words.
-- The signing engine's code, for the parameters of three parties of three at ML-DSA-65 (9 slots, the two radii 510387 and 510504, the factor 6) and for the lengths of its hashes. Read and not copied.
+- The signing engine's code, for the parameters of three parties of three at ML-DSA-65 (9 slots, the two radii 510387 and 510577, the factor 6) and for the lengths of its hashes. Read and not copied.
 - The public paper on the signing engine, for its description of the ceremony (Section 4) and of the signing protocol (Section 5).

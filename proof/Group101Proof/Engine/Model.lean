@@ -4,7 +4,7 @@ import Group101Proof.Engine.Grid
 # The model of the engine's scheme
 
 `Engine/Plan.md`, section 2, file 3. `engineModel P` is a `Scheme` of the statement that
-models ML-DSA-65 with three parties of three, 9 slots, radii 510387 and 510504 and factor 6.
+models ML-DSA-65 with three parties of three, 9 slots, radii 510387 and 510577 and factor 6.
 
 **What the model is and is not.** Its arithmetic is exact and its sampler is ideal
 (`Engine/Grid.lean`). It does not contain SHAKE: the one use of SHAKE that the statement runs

@@ -59,7 +59,7 @@ the advantage is at most the sum of
 * `nC` times: `signHashLoss` at `9·qS` signing calls and `engineQROi2` hash queries; `9·qS`
   times `(3M − 2)/(M − 1)`, with `M = gridM`, times the sum of the Module-LWE advantage of
   `asmMaskDist` for the secret randomness, the Module-LWE advantage of `respDist8` for the
-  response distribution and `2ε/(1 − ε)` with `ε = 2^-30`; and `negl`;
+  response distribution and `2ε/(1 − ε)` with `ε = 2^-80`; and `negl`;
 * `nC` times the factor `renyi(9·qS)` times: the advantage of the forger of ML-DSA that
   resamples a pair from the public key and runs `stepAForger`; the Module-LWE advantage for a
   key piece of the distinguisher that runs the simulated game; and the Module-LWE advantage
@@ -135,7 +135,7 @@ the short challenges at `9·qS` slot sessions; a key resampler `K`; and the adve
   `qROi = engineQROi2 P qS (engineQROm2 P nC qS qRO)` queries, with `q = 8380417`,
   `n·k = 1536`, `γ2 = 261888`, 384 bits of challenge seed and 256 bits of commitment hash;
   `9·qS` times `(3M − 2)/(M − 1)` times the two Module-LWE advantages and `2ε/(1 − ε)`, with
-  `M = gridM` and `ε = engineEps = 2^-30`; and `negl`;
+  `M = gridM` and `ε = engineEps = 2^-80`; and `negl`;
 * `nC` times `(1 + 2ε/(1 − ε))^(9·qS)` times the advantage of the forger of ML-DSA and the
   two Module-LWE advantages for a key piece;
 * `nC` times `(1 + 2ε/(1 − ε))^(9·qS)` times `qROi / 2^512`.
