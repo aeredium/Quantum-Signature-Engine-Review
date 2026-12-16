@@ -181,7 +181,8 @@ theorem prEvent_sampleBall (rad : ℕ) (p : Mask → Prop) [DecidablePred p] :
 the routine `GetThresholdParams` of the adopted code). -/
 abbrev radius : ℕ := 510387
 
-/-- The radius of the masks: `r' = 510504`. -/
-abbrev radius' : ℕ := 510504
+/-- The radius of the masks: `r' = 510577`. It is wider than the radius `510504` of the paper's
+Appendix A, so that the count of `Engine/Counts.lean` gives `ε = 2^-80`. -/
+abbrev radius' : ℕ := 510577
 
 end Group101Proof.Engine

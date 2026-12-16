@@ -6,7 +6,7 @@ import Group101Proof.Engine.Premises
 
 `Engine/PlanRound2.md`, section 6, file 4. `Premises.lean` gathered the premises under two
 propositions taken there as hypotheses: `AcceptBound shortB eps` and `RadiusCount`.
-`Counts.lean` proves both, the first with `eps = 2^-30` (`engineEps`). The theorems here are
+`Counts.lean` proves both, the first with `eps = 2^-80` (`engineEps`). The theorems here are
 those of `Premises.lean` with the two hypotheses gone and `eps` fixed.
 
 What remains named in the statements: `ShortLaw`, the bound on the length of a challenge times
@@ -24,9 +24,9 @@ namespace Group101Proof.Engine
 
 open Statement
 
-/-- **The `ε` of the model**: `2^-30`. The value of the paper's formula at these parameters
-is near `2^-35.9`; this one is what the integer argument of `Counts.lean` proves. -/
-noncomputable def engineEps : ℝ≥0∞ := ((2 : ℝ≥0∞) ^ 30)⁻¹
+/-- **The `ε` of the model**: `2^-80`. The value of the paper's formula at the radii 510387
+and 510577 is near `2^-90.3`; this one is what the integer argument of `Counts.lean` proves. -/
+noncomputable def engineEps : ℝ≥0∞ := ((2 : ℝ≥0∞) ^ 80)⁻¹
 
 variable (P : EngineParams)
 

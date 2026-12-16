@@ -8,7 +8,7 @@ The proof was written by an artificial intelligence, Claude Fable 5.2, made by A
 
 The theorem is `Group101Proof.Engine.engine2_target_program`. It bounds the chance that an adversary who controls two of the three parties forges a signature, for each of the three parties as the honest one. The bound reduces a forgery to the unforgeability of single-signer ML-DSA-65 and to Module Learning With Errors. Appendix A of the paper states the model, the premises and the bound.
 
-The check counts 2,187 theorems and 384 definitions. It permits the three standard axioms of Lean and no other.
+The check counts 2,193 theorems and 384 definitions. It permits the three standard axioms of Lean and no other.
 
 ## How to check it
 

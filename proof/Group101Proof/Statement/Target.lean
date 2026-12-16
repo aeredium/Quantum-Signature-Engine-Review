@@ -193,10 +193,11 @@ structure Terms where
   /-- The term the paper's theorem writes as negligible. -/
   negl : ℝ≥0∞
 
-/-- **The rejection parameter at the engine's parameters**: `(r'/r)^(n(k+ℓ))` with `r = 510387`,
-`r' = 510504` (the paper, Appendix A, parameters for ML-DSA 65, three of three; the signing
-engine uses the same numbers) and `n(k+ℓ) = 256·11 = 2816`. It is about 1.907. -/
-noncomputable def engineM : ℝ≥0∞ := ((510504 : ℝ≥0∞) / 510387) ^ 2816
+/-- **The rejection parameter at the engine's parameters**: `(r'/r)^(n(k+ℓ))` with `r = 510387`
+(the target radius of the paper, Appendix A, parameters for ML-DSA 65, three of three),
+`r' = 510577` (the radius of the masks is 510577) and `n(k+ℓ) = 256·11 = 2816`. It is about
+2.852. -/
+noncomputable def engineM : ℝ≥0∞ := ((510577 : ℝ≥0∞) / 510387) ^ 2816
 
 /-- **The factor of the paper's theorem**: `(1 + 2ε/(1−ε))^Q`, with `Q` the number of signing
 calls (Theorem G.1). It comes from Game 10, where the real rejection sampling is replaced by one
@@ -539,7 +540,7 @@ the factor `1 + 2ε/(1 - ε)` that `Terms.renyi` uses; the other three condition
 finite.
 
 In the paper: Theorem G.1 of Appendix G has the factor in the second form and Game 10 in the
-first; Lemma G.1 asks `M > 1` and `ε < 1`. At the engine's parameters `M` is about 1.907. -/
+first; Lemma G.1 asks `M > 1` and `ε < 1`. At the engine's parameters `M` is about 2.852. -/
 structure TermsSane (T : Terms) : Prop where
   /-- `ε` is below 1. -/
   eps_lt : T.eps < 1

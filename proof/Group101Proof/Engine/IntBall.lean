@@ -430,27 +430,27 @@ theorem card_short (hw : ∀ i, 1 ≤ w i) (hW : ∀ i, w i ≤ 36) (i : ι) (L1
 
 /-- **One step**: with 2,816 coordinates and weights between 1 and 36, a ball whose threshold
 is `(1 + 1/K)²` times larger has at least `5049/5000` times the points, when the smaller
-threshold is at least `4·2816·36·L1²/3` with `L1 = 35·10^12`; the numeral is `4·2816·36·L1²`. -/
+threshold is at least `4·2816·36·L1²/3` with `L1 = 25·10^12`; the numeral is `4·2816·36·L1²`. -/
 theorem ballZ_step (hw : ∀ i, 1 ≤ w i) (hW : ∀ i, w i ≤ 36) (hn : Fintype.card ι = 2816)
     (h : 281601 ^ 2 * T ≤ 281600 ^ 2 * T')
-    (hT : 496742400000000000000000000000000 ≤ 3 * T) :
+    (hT : 253440000000000000000000000000000 ≤ 3 * T) :
     5049 * (ballZ w T).card ≤ 5000 * (ballZ w T').card := by
   have hstr := card_stretch hw h
-  have hT' : 4 * Fintype.card ι * 36 * 35000000000000 ^ 2 ≤ 3 * T := by
+  have hT' : 4 * Fintype.card ι * 36 * 25000000000000 ^ 2 ≤ 3 * T := by
     rewrite [hn]
     exact le_trans (by norm_num) hT
-  have hi : ∀ i : ι, 70000000000001 * (ballZ w T).card ≤
-      70000000000001 * 283800 * (divPts w T i).card +
+  have hi : ∀ i : ι, 50000000000001 * (ballZ w T).card ≤
+      50000000000001 * 283800 * (divPts w T i).card +
         2816 * 3 * 72652799 * (ballZ w T).card := by
     intro i
     have h1 := card_long_add_short w T i
     have h2 := card_long (T := T) hw i
-    have h3 := card_short hw hW i 35000000000000 hT'
-    have h4 := card_core (T := T) hw i 35000000000000
+    have h3 := card_short hw hW i 25000000000000 hT'
+    have h4 := card_core (T := T) hw i 25000000000000
     rewrite [hn] at h3
-    have h5 : (shortPts w T i).card * (2 * 35000000000000 + 1) ≤
-        2816 * (3 * (72652799 * (corePts w T i 35000000000000).card)) *
-          (2 * 35000000000000 + 1) := Nat.mul_le_mul_right _ h3
+    have h5 : (shortPts w T i).card * (2 * 25000000000000 + 1) ≤
+        2816 * (3 * (72652799 * (corePts w T i 25000000000000).card)) *
+          (2 * 25000000000000 + 1) := Nat.mul_le_mul_right _ h3
     nlinarith
   have hsum := Finset.sum_le_sum fun i (_ : i ∈ (univ : Finset ι)) => hi i
   rw [Finset.sum_const, Finset.card_univ, hn, Finset.sum_add_distrib, ← Finset.mul_sum,
@@ -460,7 +460,7 @@ theorem ballZ_step (hw : ∀ i, 1 ≤ w i) (hW : ∀ i, w i ≤ 36) (hn : Fintyp
 
 /-- **The chain**: `J` steps, between thresholds compared by a linear condition. -/
 theorem ballZ_chain (hw : ∀ i, 1 ≤ w i) (hW : ∀ i, w i ≤ 36) (hn : Fintype.card ι = 2816)
-    (Ttop : ℕ) : ∀ (J T T' : ℕ), 496742400000000000000000000000000 ≤ 3 * T → T' ≤ Ttop →
+    (Ttop : ℕ) : ∀ (J T T' : ℕ), 253440000000000000000000000000000 ≤ 3 * T → T' ≤ Ttop →
       281601 * T + J * (2 * Ttop + 281601) ≤ 281601 * T' →
       5049 ^ J * (ballZ w T).card ≤ 5000 ^ J * (ballZ w T').card := by
   intro J

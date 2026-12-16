@@ -13,7 +13,7 @@ matrix is linear over a commutative ring. The model has no floating point
 (`Engine/Grid.lean`), and the fact is not claimed of floating-point addition.
 
 **The law, as far as it is a count.** The ideal sampler draws uniformly among the grid
-points of the ball of radius `r' = 510504`, the target among those of the ball of radius
+points of the ball of radius `r' = 510577`, the target among those of the ball of radius
 `r = 510387`. With `gridM` the quotient of the two numbers of grid points:
 
 * `coin_true_engine`: the coin that draws a mask and says whether it lies in the small ball
@@ -31,7 +31,7 @@ says something, and `RadiusCount` (the large ball has at least 3/2 as many grid 
 small one, which `TermsSane` asks of `gridM`). Both are statements about counts of grid points
 in two balls of dimension 2,816. This file states them as propositions and proves neither;
 `Engine/Counts.lean` proves both by an argument that stays in the integers
-(`acceptBound_engine`, with `ε = 2^-30`, and `radiusCount`), and `Engine/PlanRound2.md` gives
+(`acceptBound_engine`, with `ε = 2^-80`, and `radiusCount`), and `Engine/PlanRound2.md` gives
 that argument. `acceptBound_one` of this file shows only that `AcceptBound` is not
 contradictory: it holds with `ε = 1`, where it says nothing.
 
@@ -214,7 +214,7 @@ theorem rejLaw_engine (short : R → Piece → Prop) (eps negl : ℝ≥0∞)
 /-- **The count that `TermsSane` asks of `gridM`, as a proposition** (`Engine/Counts.lean`
 proves it, `radiusCount`): the large ball has
 at least 3/2 as many grid points as the small one. For the balls of real space the quotient
-is `(r'/r)^2816`, about 1.907. -/
+is `(r'/r)^2816`, about 2.852. -/
 def RadiusCount : Prop := 3 * (ball radius).card ≤ 2 * (ball radius').card
 
 /-- **The terms of the model are in range**, given the count of the two balls, an `ε` below

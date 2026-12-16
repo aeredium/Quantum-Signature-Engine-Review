@@ -2571,3 +2571,9 @@ Group101Proof.Engine.Resampler Group101Proof.Engine.engineResample_law
 Group101Proof.Engine.Resampler Group101Proof.Engine.engineResampler2
 Group101Proof.Engine.Resampler Group101Proof.Engine.engineResampler
 Group101Proof.Engine.Resampler Group101Proof.Engine.engine2_target_program
+Group101Proof.Engine.Counts Group101Proof.Engine.coordBound_spec
+Group101Proof.Engine.Counts Group101Proof.Engine.capThr_eq
+Group101Proof.Engine.Counts Group101Proof.Engine.chainJ_spec
+Group101Proof.Engine.Counts Group101Proof.Engine.epsBits_spec
+Group101Proof.Engine.Counts Group101Proof.Engine.ratioJ_spec
+Group101Proof.Engine.Counts Group101Proof.Engine.card_cap_le_bits
