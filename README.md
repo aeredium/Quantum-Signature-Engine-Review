@@ -24,8 +24,8 @@ Appendix A of the paper states the theorem, what it assumes, and how to check it
 
 The proof speaks of the scheme. The next step tests the engine as built: 2 billion signatures, each one verified by an independent implementation of the standard.
 
-- Many groups of three parties sign side by side on four machines. Every signature is made by the full protocol, and no step is skipped.
-- The run stops at exactly 2 billion.
+- Many groups of three parties sign side by side on eight machines. Every signature is made by the full protocol, and no step is skipped.
+- The run stops when it has reached 2 billion.
 - The counts will be published here when the run ends.
 
 Section 7.4 of the paper describes the run.
@@ -36,9 +36,10 @@ Section 7.4 of the paper describes the run.
 
 The full text also follows on this page.
 
-This is version 1.21 of the paper. Every version stays public in the folder [versions](versions/).
+This is version 1.22 of the paper. Every version stays public in the folder [versions](versions/).
 
-- [Version 1.21, 17 December 2026](versions/AEREDIUM-Threshold-ML-DSA-Paper-v1.21.pdf). The paper on this page.
+- [Version 1.22, 17 December 2026](versions/AEREDIUM-Threshold-ML-DSA-Paper-v1.22.pdf). The paper on this page.
+- [Version 1.21, 17 December 2026](versions/AEREDIUM-Threshold-ML-DSA-Paper-v1.21.pdf).
 - [Version 1.2, 16 December 2026](versions/AEREDIUM-Threshold-ML-DSA-Paper-v1.2.pdf).
 - [Version 1.11, 16 December 2026](versions/AEREDIUM-Threshold-ML-DSA-Paper-v1.11.pdf).
 - [Version 1.1, 14 December 2026](versions/AEREDIUM-Threshold-ML-DSA-Paper-v1.1.pdf).
@@ -86,7 +87,7 @@ Design, hardening and measurement of a three-party engine that produces standard
 
 led by Mr Albert Dadon AM, Chief Executive Officer and Chief Technology Officer
 
-Version 1.21, 17 December 2026
+Version 1.22, 17 December 2026
 
 ### Abstract
 
@@ -284,7 +285,7 @@ In a run of 1,000 messages every signature was produced by the three processes j
 
 A proof speaks of the scheme. A run speaks of the engine as built. The engine generates 2 billion signatures, and every one of them is verified by an independent implementation of the standard before it is counted.
 
-The run uses four machines, each of which holds many groups of three parties side by side. Each group generates its own keys by the ceremony of Section 4 and signs with them, independently of the others. Each signature is produced by the full protocol of Section 5 and verified in full. The run stops at exactly 2 billion.
+The run uses eight machines, each of which holds many groups of three parties side by side. Each group generates its own keys by the ceremony of Section 4 and signs with them, independently of the others. Each signature is produced by the full protocol of Section 5 and verified in full. The run stops when it has reached 2 billion.
 
 The run counts every key generated, every attempt, every rejection and every signature. A signature that fails verification is recorded as a fault and fails the run. Its counts will be published in the repository of this paper when it ends. A run of this kind shows that the engine is reliable and that it conforms to the standard at scale. The security of the scheme rests on the theorem of Appendix A.
 
@@ -383,6 +384,18 @@ A threshold signature that verifies under the post-quantum standard can be built
 ### Open review
 
 This paper is published for open review at https://github.com/aeredium/Quantum-Signature-Engine-Review. Comments, corrections and reports of weaknesses are received there as issues, in public, and each is answered there. The review concerns the design as this paper specifies it. The threshold arithmetic that the engine adopts is public \[9\]. The proof of Appendix A is published in the folder proof of that repository, with the scripts that check it. The source of the engine and of the execution service of the ledger is not published with this paper.
+
+### Acknowledgements
+
+This paper is better for its open review. We thank the reviewers whose reports changed it.
+
+Ryan Walker, Independent Researcher. Report 12 showed how much the bound depends on the radius of the masks, and led to the wider radius of Section 5.5. Report 6 led us to state the budget of a key in signing attempts. Report 1 showed that the paper described a sampler the signing engine no longer used, and Section 6.5 now describes the engine as built. Reports 2, 3, 4 and 5 corrected statements in Sections 3, 4.3, 6.1, 8.1 and 8.3 and in Appendix A.6.
+
+dimshik777. Report 14 led Appendix A.6 to state that the theorem makes no claim about agreement between the honest parties.
+
+kkaryono668-dev. Report 17 led Section 5.3 to state that a context string longer than 255 bytes is refused, and Appendix A.4 to name a quantity that the statement carries without a number.
+
+We also thank everyone who filed a report or asked a question. Each one is answered in public on the review page.
 
 ### References
 
