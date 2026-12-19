@@ -36,9 +36,10 @@ Section 7.4 of the paper describes the run.
 
 The full text also follows on this page.
 
-This is version 1.22 of the paper. Every version stays public in the folder [versions](versions/).
+This is version 1.23 of the paper. Every version stays public in the folder [versions](versions/).
 
-- [Version 1.22, 17 December 2026](versions/AEREDIUM-Threshold-ML-DSA-Paper-v1.22.pdf). The paper on this page.
+- [Version 1.23, 19 December 2026](versions/AEREDIUM-Threshold-ML-DSA-Paper-v1.23.pdf). The paper on this page.
+- [Version 1.22, 17 December 2026](versions/AEREDIUM-Threshold-ML-DSA-Paper-v1.22.pdf).
 - [Version 1.21, 17 December 2026](versions/AEREDIUM-Threshold-ML-DSA-Paper-v1.21.pdf).
 - [Version 1.2, 16 December 2026](versions/AEREDIUM-Threshold-ML-DSA-Paper-v1.2.pdf).
 - [Version 1.11, 16 December 2026](versions/AEREDIUM-Threshold-ML-DSA-Paper-v1.11.pdf).
@@ -87,7 +88,7 @@ Design, hardening and measurement of a three-party engine that produces standard
 
 led by Mr Albert Dadon AM, Chief Executive Officer and Chief Technology Officer
 
-Version 1.22, 17 December 2026
+Version 1.23, 19 December 2026
 
 ### Abstract
 
@@ -299,7 +300,7 @@ A wallet is identified by 32 bytes computed from both of its public keys:
 
 > W = SHA3-256( 0x0E \|\| "AER-QW-ADDR-V1" \|\| algC \|\| algQ \|\| len(pkC) \|\| pkC \|\| len(pkQ) \|\| pkQ )
 
-where pkC is a compressed secp256k1 public key of 33 bytes, pkQ is an ML-DSA-65 public key of 1,952 bytes, each length is written as two bytes with the most significant first, and algC and algQ are one-byte identifiers of the two algorithms, so that a further algorithm can be admitted later without changing any existing identifier. The address that contracts and tokens see is the last 20 bytes of W. Existing contracts therefore hold assets for such an account, pay it and are called by it without modification. What does not carry over is a signature that a contract checks against the address itself, as the permit of a token does: no classical key alone recovers to this address. The ledger stores W against the account, inside the account's own state and covered by the state root, and stores no public key: every transaction carries both keys, and the ledger recomputes W from them. A wallet thus adds one storage slot to the state, the 32 bytes of W under one fixed key, and verification needs nothing but the transaction and that one stored value.
+where pkC is a compressed secp256k1 public key of 33 bytes, pkQ is an ML-DSA-65 public key of 1,952 bytes, each length is written as two bytes with the most significant first, and algC and algQ are one-byte identifiers of the two algorithms, so that a further algorithm can be admitted later without changing any existing identifier. The address that contracts and tokens see is the last 20 bytes of W. Existing contracts therefore hold assets for such an account, pay it and are called by it without modification. What does not carry over is a signature that a contract checks against the address itself, as the permit of a token does: the wallet's own classical key does not recover to this address, so the owner of a wallet authorises by transaction. Section 8.3 states what the ledger does about any other classical key. The ledger stores W against the account, inside the account's own state and covered by the state root, and stores no public key: every transaction carries both keys, and the ledger recomputes W from them. A wallet thus adds one storage slot to the state, the 32 bytes of W under one fixed key, and verification needs nothing but the transaction and that one stored value.
 
 #### 8.2 The transaction
 
@@ -307,7 +308,11 @@ A new transaction type carries the fields of a classical transaction together wi
 
 #### 8.3 What the 20-byte address does and does not provide
 
-We state the bound precisely, because it is the weakest link of the construction and the reader should not have to find it. Before an account has been declared, the ledger knows it only by 20 bytes. A different pair of keys whose identifier ends in the same 20 bytes could then be declared in its place. Finding such a pair is a preimage search on 160 bits: about 2^160 operations classically, which is the protection of every address of this family today, and about 2^80 sequential evaluations of the hash for a quantum adversary using Grover's algorithm. That is below the strength of ML-DSA-65, and it applies only to an account that has received assets before being declared. After declaration the ledger compares all 32 bytes at every transaction, and a second pair of keys with the same 20 bytes can neither declare nor spend.
+We state the bound precisely, because it is the weakest link of the construction and the reader should not have to find it. Before an account has been declared, the ledger knows it only by 20 bytes. A different pair of keys whose identifier ends in the same 20 bytes could then be declared in its place. Finding such a pair is a preimage search on 160 bits: about 2^160 operations classically, which is the protection of every address of this family today, and about 2^80 sequential evaluations of the hash for a quantum adversary using Grover's algorithm. That is below the strength of ML-DSA-65. After declaration the ledger compares all 32 bytes at every transaction, and a second pair of keys with the same 20 bytes can neither declare nor send a transaction.
+
+The bound does not end at declaration in one respect. A contract knows an account by its 20 bytes. Many contracts accept an owner's authorisation as a classical signature, which they check by calling the recovery function of the ledger and comparing the result with the owner's address. A classical key whose address equalled the 20 bytes of a wallet would be accepted by such a contract as the wallet, with no transaction from the wallet and no comparison of the 32 bytes. Finding such a key is the same search on 160 bits. The ledger therefore closes it. From the height at which these accounts take effect, the recovery function answers as it does for an invalid signature whenever the recovered address belongs to an account that holds an identifier. No contract that calls it can then take a classical key for a declared wallet. The gas of the function and its answers for every other address are unchanged.
+
+Three cases are outside the reach of the ledger, and the bound of the 20-byte address applies to each for the life of a wallet. The first is a contract that verifies a classical signature in its own code, without the recovery function. The second is any system outside the ledger that accepts a classical signature as the word of an address. The third is another ledger, where the same 20 bytes are an ordinary address that the keys of the wallet do not control. An authorisation that a contract accepted before the declaration also stands after it. The custody platform therefore holds no asset of a declared wallet in a contract of the first kind, relies on no system of the second, and gives the address of a wallet out for this ledger only.
 
 The design therefore requires declaration before use. A declaration is a transaction that carries the two public keys and moves nothing; the ledger writes W against the account if the account holds no identifier, has no code and has sent no transaction. The first transaction of the new type from an account writes W as well, if the account holds none. The custody platform is therefore required to declare every wallet at creation, before its address is communicated to anyone, and to give out the address of no undeclared wallet. That rule is the platform's, and it is not part of the execution service whose status Section 8.4 gives. A wallet created by other software that accepts assets before declaring itself has the protection of an ordinary address and no less.
 
@@ -317,7 +322,7 @@ We retain the 20-byte address deliberately. It is what lets every deployed contr
 
 #### 8.4 Status
 
-The account, the transaction type and both verifications are implemented in the execution service of the ledger, with the post-quantum verification performed by a maintained open-source implementation of ML-DSA and tested against vectors produced by a separate implementation, that of the Go standard library. The change is merged and inactive: it takes effect at a block height that has not been set on any network. The two rules of Section 8.3 that keep contracts and wallets apart, and three further tightenings of the admission path identified in internal review, are merged as well and are inactive in the same way. A human-readable naming layer for the 32-byte identifiers is designed and is outside the scope of this paper.
+The account, the transaction type and both verifications are implemented in the execution service of the ledger, with the post-quantum verification performed by a maintained open-source implementation of ML-DSA and tested against vectors produced by a separate implementation, that of the Go standard library. The change is merged and inactive: it takes effect at a block height that has not been set on any network. The two rules of Section 8.3 that keep contracts and wallets apart, the rule of Section 8.3 on the recovery function, and three further tightenings of the admission path identified in internal review, are merged as well and are inactive in the same way. A human-readable naming layer for the 32-byte identifiers is designed and is outside the scope of this paper.
 
 ### 9. The cost of post-quantum authentication
 
@@ -369,7 +374,7 @@ We separate what we adopted from what we contribute. The signature scheme is ML-
 
 4.  The sampler remains floating-point code. The evidence of Section 6 concerns timing and compiled branches, on two processor families, and no other channel. The replacements of the square root and of the division, the restoration of the first uniform number and the test of the released slots, all described in Section 6.5, are complete.
 
-5.  An account is bound to its 32-byte identifier from its declaration. Before declaration it has the security of a 20-byte address, as Section 8.3 states.
+5.  An account is bound to its 32-byte identifier from its declaration. Before declaration it has the security of a 20-byte address. After declaration that bound still applies in the three cases that Section 8.3 names.
 
 6.  The runs of Section 7 are from one host. Runs across sites, and under concurrent sessions, have not been made.
 
@@ -390,6 +395,8 @@ This paper is published for open review at https://github.com/aeredium/Quantum-S
 This paper is better for its open review. We thank the reviewers whose reports changed it.
 
 Ryan Walker, Independent Researcher. Report 12 showed how much the bound depends on the radius of the masks, and led to the wider radius of Section 5.5. Report 6 led us to state the budget of a key in signing attempts. Report 1 showed that the paper described a sampler the signing engine no longer used, and Section 6.5 now describes the engine as built. Reports 2, 3, 4 and 5 corrected statements in Sections 3, 4.3, 6.1, 8.1 and 8.3 and in Appendix A.6.
+
+a3259454. Report 23 showed that the bound of the 20-byte address did not end at declaration where a contract accepts a classical signature, and led to the rule on the recovery function in Section 8.3.
 
 dimshik777. Report 14 led Appendix A.6 to state that the theorem makes no claim about agreement between the honest parties.
 
